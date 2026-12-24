@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+/* The two sides of the site. Every colour gets a name, so that we can
+   change it in one place. The underneath colours are used from lesson 3. */
+@theme {
+  --color-surface: #dfe6e1;
+  --color-surface-ink: #12251c;
+  --color-underneath: #07140e;
+  --color-underneath-ink: #b9f3cb;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), Menlo, monospace;
+}
