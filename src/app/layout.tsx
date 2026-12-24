@@ -13,7 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Alisina Faramarzi, Forward Deployed Engineer",
+  title: {
+    default: "Alisina Faramarzi, Forward Deployed Engineer",
+    template: "%s | Alisina Faramarzi",
+  },
   description:
     "Every company shows you the surface. The work is underneath.",
 };
@@ -26,7 +29,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="font-sans">{children}</body>
+      <body className="font-sans text-[17px] leading-normal">{children}</body>
     </html>
   );
 }

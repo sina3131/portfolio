@@ -1,20 +1,45 @@
 @import "tailwindcss";
 
+/* Telling the browser that these are colours lets it fade from one to the other. */
+@property --ground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #dfe6e1;
+}
+
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #12251c;
+}
+
 /* Each side of the site has its own colours, but the names are the same.
    A component asks for "ground" or "ink" and gets the right one for the
    side it stands on. */
 [data-side="surface"] {
   --ground: #dfe6e1;
   --ink: #12251c;
-  --letter: #0d5a34;
-  --letter-bright: #0d5a34;
 }
 
 [data-side="underneath"] {
   --ground: #07140e;
   --ink: #b9f3cb;
-  --letter: #7fe0a0;
-  --letter-bright: #d9ffe4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-side] {
+    transition:
+      --ground 0.8s,
+      --ink 0.8s;
+  }
+}
+
+/* The picture shows both sides at once during a flip, so its colours do not change. */
+:root {
+  --picture-block: #12251c;
+  --picture-lens: #0d5a34;
+  --picture-letter: #7fe0a0;
+  --picture-bright: #d9ffe4;
 }
 
 @theme inline {
