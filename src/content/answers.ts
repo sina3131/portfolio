@@ -39,7 +39,7 @@ export const answers: Answer[] = [
   {
     question: "Can you tell me more about those projects?",
     answer:
-      "Only in general terms. Client work stays with the client. LinkedIn Assist is my own, so there I can show you everything.",
+      "Only in general terms. Client work stays with the client. LinkedIn Assist is my own, so there I can show you how it works.",
     alsoAsked: "client customer project details case confidential portfolio examples",
     link: { href: "/linkedin-assist", label: "See LinkedIn Assist" },
   },
