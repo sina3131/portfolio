@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Karin } from "./karin";
+import { linkedIn } from "@/content/ending";
+import { getPicture } from "@/pictures";
 import { Portrait } from "./portrait";
 import { Side } from "./side";
+import { WordPicture } from "./word-picture";
 
 /**
  * The part that stays while the visitor moves through the story: the top row and the picture.
@@ -33,14 +35,14 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
           </TopLink>
           <nav aria-label="Main" className="flex gap-2">
             <TopLink href="/short">Short version</TopLink>
-            <TopLink href="https://www.linkedin.com/in/alisina-faramarzi-057ba4210/">LinkedIn</TopLink>
+            <TopLink href={linkedIn}>LinkedIn</TopLink>
           </nav>
         </header>
         <div className="-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:fixed lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:h-auto lg:w-[58%]">
           {pathname === "/short" ? (
             <Portrait />
           ) : (
-            <Karin side={side} className="block h-full w-full" />
+            <WordPicture {...getPicture(pathname)} side={side} className="block h-full w-full" />
           )}
         </div>
         <main ref={mainRef} tabIndex={-1} className="py-6 outline-none lg:my-auto lg:w-[38%] lg:max-w-lg">

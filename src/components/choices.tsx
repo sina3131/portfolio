@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Choice } from "@/content/scene";
+import type { Choice, ChoicesTask } from "@/content/scene";
 import { ActionButton } from "./action";
 
-export function Choices({ question, choices }: { question: string; choices: Choice[] }) {
+export function Choices({ task: { question, choices } }: { task: ChoicesTask }) {
   const [picked, setPicked] = useState<Choice | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 

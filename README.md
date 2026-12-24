@@ -17,6 +17,17 @@ Open http://localhost:3000.
 
 All text of the story is in `src/content`. Each scene has its own file in `src/content/scenes`.
 
+## Change the documents in scene 4
+
+The search reads `src/content/documents.ts`. The word search runs in the browser. The scores for
+the search by meaning come from a small open model, which runs on your own computer. After a change:
+
+```bash
+cd tools/meaning
+npm install
+npm run scores
+```
+
 ## Check it
 
 ```bash

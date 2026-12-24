@@ -1,3 +1,4 @@
+import { pensFor } from "./pens";
 import type { Paint } from "./word-cells";
 
 export const karinsQuestions =
@@ -8,20 +9,7 @@ export const karinsQuestions =
 
 /** Karin at her desk, with the harbour in the window and three folders behind her. */
 export const paintKarin: Paint = (brush, width) => {
-  const ink = (darkness: number) => {
-    brush.fillStyle = brush.strokeStyle = `rgb(0 0 0 / ${darkness})`;
-  };
-  const oval = (x: number, y: number, radiusX: number, radiusY: number) => {
-    brush.beginPath();
-    brush.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
-    brush.fill();
-  };
-  const erase = (shape: () => void) => {
-    brush.globalCompositeOperation = "destination-out";
-    ink(1);
-    shape();
-    brush.globalCompositeOperation = "source-over";
-  };
+  const { ink, oval, erase, desk, coffee } = pensFor(brush);
 
   // Window, crane and containers
   ink(0.16);
@@ -109,20 +97,8 @@ export const paintKarin: Paint = (brush, width) => {
   brush.stroke();
   oval(-46, 468, 17, 11);
 
-  // Desk
-  brush.fillRect(-width / 2, 850, width, 160);
-
-  // Coffee, still warm
-  erase(() => brush.fillRect(248, 742, 100, 112));
-  ink(0.85);
-  brush.fillRect(254, 750, 82, 100);
-  brush.lineWidth = 13;
-  brush.beginPath();
-  brush.arc(340, 796, 25, -1.4, 1.4);
-  brush.stroke();
-  ink(0.2);
-  oval(280, 690, 9, 34);
-  oval(306, 660, 9, 36);
+  desk(width);
+  coffee(254, true);
 
   // Screen
   erase(() => brush.fillRect(-440, 690, 214, 164));

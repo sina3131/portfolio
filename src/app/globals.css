@@ -48,3 +48,13 @@
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
   --font-mono: var(--font-geist-mono), Menlo, monospace;
 }
+
+/* Moves the dot along its route in scene 3. */
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
