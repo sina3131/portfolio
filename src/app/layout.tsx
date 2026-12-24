@@ -26,7 +26,7 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="bg-surface text-surface-ink font-sans">{children}</body>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }
