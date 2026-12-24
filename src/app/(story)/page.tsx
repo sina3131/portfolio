@@ -1,15 +1,14 @@
 import { ActionLink } from "@/components/action";
+import { door } from "@/content/door";
 
 export default function Door() {
   return (
     <>
-      <h1 className="text-4xl leading-none font-medium tracking-tight xl:text-6xl">
-        Every company shows you the surface. The work is underneath.
-      </h1>
+      <h1 className="text-4xl leading-none font-medium tracking-tight xl:text-6xl">{door.opening}</h1>
       <div className="mt-7 flex flex-wrap gap-3">
-        <ActionLink href="/short">Show me the surface</ActionLink>
+        <ActionLink href="/short">{door.toShortVersion}</ActionLink>
         <ActionLink href="/scene/1" look="strong">
-          Take me underneath
+          {door.toStory}
         </ActionLink>
       </div>
     </>

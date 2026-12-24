@@ -13,6 +13,10 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Change the text
+
+All text of the story is in `src/content`. Each scene has its own file in `src/content/scenes`.
+
 ## Check it
 
 ```bash

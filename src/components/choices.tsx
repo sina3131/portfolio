@@ -1,14 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { Choice } from "@/content/scene";
 import { ActionButton } from "./action";
-
-export type Choice = {
-  label: string;
-  result: string;
-  /** The words on the button back. The choice that moves the story forward has none. */
-  back?: string;
-};
 
 export function Choices({ question, choices }: { question: string; choices: Choice[] }) {
   const [picked, setPicked] = useState<Choice | null>(null);
