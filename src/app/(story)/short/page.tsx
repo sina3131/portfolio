@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ActionLink } from "@/components/action";
+import { linkedIn } from "@/content/ending";
 import { shortVersion } from "@/content/short-version";
 
 export const metadata: Metadata = {
@@ -35,9 +36,13 @@ export default function ShortVersion() {
         ))}
       </ul>
       <p>{shortVersion.languages}</p>
-      <ActionLink href="/scene/1" look="strong">
-        {shortVersion.toStory}
-      </ActionLink>
+      <div className="flex flex-wrap gap-3">
+        <ActionLink href="/scene/1" look="strong">
+          {shortVersion.toStory}
+        </ActionLink>
+        <ActionLink href="/linkedin-assist">{shortVersion.toProject}</ActionLink>
+        <ActionLink href={linkedIn}>{shortVersion.toLinkedIn}</ActionLink>
+      </div>
     </div>
   );
 }

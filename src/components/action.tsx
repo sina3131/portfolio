@@ -20,10 +20,18 @@ export function ActionLink({ look = "quiet", href, children }: { look?: Look; hr
   );
 }
 
+type ButtonProps = {
+  look?: Look;
+  /** "submit" sends the form that the button stands in. */
+  type?: "button" | "submit";
+  onClick?: () => void;
+  children: React.ReactNode;
+};
+
 /** Changes something on this page. */
-export function ActionButton({ look = "quiet", onClick, children }: { look?: Look; onClick: () => void; children: React.ReactNode }) {
+export function ActionButton({ look = "quiet", type = "button", onClick, children }: ButtonProps) {
   return (
-    <button type="button" onClick={onClick} className={`${shape} ${looks[look]}`}>
+    <button type={type} onClick={onClick} className={`${shape} ${looks[look]}`}>
       {children}
     </button>
   );

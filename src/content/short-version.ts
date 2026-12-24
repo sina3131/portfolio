@@ -33,4 +33,6 @@ export const shortVersion = {
 
   languages: "Swedish and Persian are native, English is fluent.",
   toStory: "Now take me underneath",
+  toProject: "See LinkedIn Assist",
+  toLinkedIn: "LinkedIn",
 };

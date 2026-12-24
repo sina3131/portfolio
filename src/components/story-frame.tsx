@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { linkedIn } from "@/content/ending";
 import { getPicture } from "@/pictures";
 import { Portrait } from "./portrait";
 import { Side } from "./side";
@@ -29,13 +28,14 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
   return (
     <Side name={side}>
       <div className="flex min-h-svh flex-col px-4 sm:px-16">
-        <header className="relative z-10 -mx-2 flex flex-wrap items-center justify-between pt-3 lg:pointer-events-none">
+        <header className="relative z-10 -mx-1.5 flex flex-wrap items-center justify-between pt-3 text-base sm:-mx-2 sm:text-[17px] lg:pointer-events-none">
           <TopLink href="/">
             <span className="font-semibold">Alisina Faramarzi</span>
           </TopLink>
-          <nav aria-label="Main" className="flex gap-2">
+          <nav aria-label="Main" className="flex">
             <TopLink href="/short">Short version</TopLink>
-            <TopLink href={linkedIn}>LinkedIn</TopLink>
+            <TopLink href="/linkedin-assist">Project</TopLink>
+            <TopLink href="/ask">Ask</TopLink>
           </nav>
         </header>
         <div className="-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:fixed lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:h-auto lg:w-[58%]">
@@ -57,7 +57,7 @@ function TopLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="pointer-events-auto flex min-h-11 items-center px-2 underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-3"
+      className="pointer-events-auto flex min-h-11 items-center px-1.5 underline-offset-4 sm:px-2 outline-offset-2 hover:underline focus-visible:outline-3"
     >
       {children}
     </Link>
