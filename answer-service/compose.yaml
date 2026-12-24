@@ -1,0 +1,22 @@
+services:
+  answers:
+    build: .
+    restart: unless-stopped
+    environment:
+      ANSWER_SERVICE_KEY: ${ANSWER_SERVICE_KEY:?Set it in .env}
+      MODEL: ${MODEL:-qwen3.5:4b}
+      # Ollama runs on the Mac itself, because a container there cannot use the graphics chip.
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    # Only this computer can reach it. The rest of the world goes through the tunnel.
+    ports: ["127.0.0.1:8000:8000"]
+
+  # Connects the service to your Cloudflare domain, without opening anything in your router.
+  tunnel:
+    profiles: [online]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [answers]
