@@ -1,16 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { answers, ask, type Answer } from "@/content/answers";
 import { linkedIn } from "@/content/ending";
+import { askModel } from "@/demos/ask-model";
 import { findAnswer } from "@/demos/find-answer";
 import { ActionButton, ActionLink } from "./action";
 import { TextField } from "./text-field";
 
-export function AskAlisina() {
+type Found = {
+  /** Null means that no answer fits. */
+  answer: Answer | null;
+  /** Who found it, when that is worth saying. */
+  by?: string;
+};
+
+export function AskAlisina({ hasModel }: { hasModel: boolean }) {
   const [question, setQuestion] = useState("");
-  /** The latest answer, null if there was none, and undefined before the first question. */
-  const [found, setFound] = useState<Answer | null>();
+  const [found, setFound] = useState<Found | "looking" | null>(null);
+  /** Counts the questions, so that a slow reply can never replace a newer one. */
+  const latest = useRef(0);
+
+  async function find() {
+    if (!question.trim()) return;
+    const mine = ++latest.current;
+    if (!hasModel) return setFound({ answer: findAnswer(question) });
+
+    setFound("looking");
+    const picked = await askModel(question);
+    if (mine !== latest.current) return;
+    setFound(
+      picked === "asleep"
+        ? { answer: findAnswer(question), by: ask.byWords }
+        : { answer: picked, by: picked ? ask.byModel : undefined },
+    );
+  }
+
+  function pick(answer: Answer) {
+    latest.current++;
+    setFound({ answer });
+  }
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -18,7 +47,7 @@ export function AskAlisina() {
         className="flex flex-col items-start gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (question.trim()) setFound(findAnswer(question));
+          void find();
         }}
       >
         <TextField label={ask.label} value={question} onChange={setQuestion} />
@@ -28,29 +57,30 @@ export function AskAlisina() {
       </form>
 
       <div aria-live="polite" className="empty:hidden">
-        {found && (
-          <div className="flex flex-col items-start gap-3 border-l-3 border-ink pl-4">
-            <h2 className="font-semibold">{found.question}</h2>
-            <p className="text-xl font-medium">{found.answer}</p>
-            {found.link && <ActionLink href={found.link.href}>{found.link.label}</ActionLink>}
-          </div>
-        )}
-        {found === null && (
-          <div className="flex flex-col items-start gap-3 border-l-3 border-ink pl-4">
-            <p className="text-xl font-medium">{ask.noAnswer}</p>
-            <ActionLink href={linkedIn}>{ask.toLinkedIn}</ActionLink>
-          </div>
-        )}
+        {found === "looking" && <p className="font-semibold">{ask.looking}</p>}
+        {found && found !== "looking" && <Reply {...found} />}
       </div>
 
       <div className="flex flex-col items-start gap-2">
         <p className="font-semibold">{ask.hint}</p>
         {answers.map((answer) => (
-          <ActionButton key={answer.question} onClick={() => setFound(answer)}>
+          <ActionButton key={answer.question} onClick={() => pick(answer)}>
             {answer.question}
           </ActionButton>
         ))}
       </div>
+    </div>
+  );
+}
+
+function Reply({ answer, by }: Found) {
+  const { href, label } = answer ? (answer.link ?? {}) : { href: linkedIn, label: ask.toLinkedIn };
+  return (
+    <div className="flex flex-col items-start gap-3 border-l-3 border-ink pl-4">
+      {answer && <h2 className="font-semibold">{answer.question}</h2>}
+      <p className="text-xl font-medium">{answer ? answer.answer : ask.noAnswer}</p>
+      {by && <p>{by}</p>}
+      {href && <ActionLink href={href}>{label}</ActionLink>}
     </div>
   );
 }

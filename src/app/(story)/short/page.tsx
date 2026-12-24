@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ActionLink } from "@/components/action";
 import { linkedIn } from "@/content/ending";
 import { shortVersion } from "@/content/short-version";
@@ -36,7 +37,23 @@ export default function ShortVersion() {
         ))}
       </ul>
       <p>{shortVersion.languages}</p>
-      <div className="flex flex-wrap gap-3">
+      <h2 className="mt-2 font-semibold">{shortVersion.toolsTitle}</h2>
+      <p>{shortVersion.tools}</p>
+      <h2 className="mt-2 font-semibold">{shortVersion.problemsTitle}</h2>
+      <p>{shortVersion.problemsHint}</p>
+      <ul className="flex flex-col gap-3">
+        {shortVersion.problems.map(({ text, scene }) => (
+          <li key={scene}>
+            <Link
+              href={`/scene/${scene}`}
+              className="font-medium underline underline-offset-4 outline-offset-2 focus-visible:outline-3"
+            >
+              {text}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2 flex flex-wrap gap-3">
         <ActionLink href="/scene/1" look="strong">
           {shortVersion.toStory}
         </ActionLink>

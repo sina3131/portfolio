@@ -43,17 +43,15 @@ export function TeachProfile() {
 
 function Bar({ label, value, share }: { label: string; value: string; share: number }) {
   return (
-    <div>
-      <div className="flex justify-between gap-3">
-        <dt>{label}</dt>
-        <dd className="font-semibold tabular-nums">{value}</dd>
-      </div>
-      <div aria-hidden className="mt-1 h-2 rounded-full border border-ink">
+    <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+      <dt>{label}</dt>
+      <dd className="font-semibold tabular-nums">{value}</dd>
+      <dd aria-hidden className="col-span-2 h-2 rounded-full border border-ink">
         <div
           className="h-full rounded-full bg-ink motion-safe:transition-[width] motion-safe:duration-500"
           style={{ width: `${Math.min(1, share) * 100}%` }}
         />
-      </div>
+      </dd>
     </div>
   );
 }

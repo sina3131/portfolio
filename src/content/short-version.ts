@@ -21,6 +21,19 @@ export const shortVersion = {
     },
   ],
 
+  problemsTitle: "Do you recognise one of these?",
+  problemsHint: "Each one is a scene where you can try things out.",
+  problems: [
+    { text: "The answer is in a document somewhere, but nobody finds it.", scene: 4 },
+    { text: "Everyone wants AI, and nobody has said what for.", scene: 2 },
+    { text: "The data may not leave the building.", scene: 3 },
+    { text: "It worked in the demo, but not on Monday.", scene: 5 },
+  ],
+
+  toolsTitle: "What I build with",
+  tools:
+    "Mostly Python, TypeScript, React, Next.js, FastAPI, PostgreSQL and Docker, with language models and search where they fit.",
+
   lineTitle: "The line so far",
   line: [
     { when: "2026 to now", where: "Eggsplain", what: "Forward Deployed Engineer" },

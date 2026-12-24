@@ -45,3 +45,16 @@ jobs:
           photo=$(curl --silent http://localhost:3000/short | grep -o '/_next/image?url=[^" ]*' | head -1 | sed 's/&amp;/\&/g')
           curl --fail --silent --output /dev/null "http://localhost:3000$photo"
           ! docker logs underneath 2>&1 | grep -i error
+
+  answer-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: answer-service
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest
+      - run: docker build .

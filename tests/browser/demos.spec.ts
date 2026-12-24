@@ -70,12 +70,23 @@ test("LinkedIn Assist: the profile learns and forgets", async ({ page }) => {
   await expect(page.getByText("16.0")).toBeVisible();
 });
 
-test("ask: answers what it knows and does not guess", async ({ page }) => {
+test("ask: shows the answer that the model picked", async ({ page }) => {
+  await page.route("/api/ask", (route) => route.fulfill({ json: { place: 6 } }));
+  await page.goto("/ask");
+  const question = page.getByLabel("Your question");
+  await question.fill("Vilka språk kan du?");
+  await question.press("Enter");
+  await expect(page.getByText(/^Mostly Python/)).toBeVisible();
+  await expect(page.getByText("Picked by the model")).toBeVisible();
+});
+
+test("ask: uses the word search when the Mac sleeps, and does not guess", async ({ page }) => {
   await page.goto("/ask");
   const question = page.getByLabel("Your question");
   await question.fill("Can I hire you?");
   await question.press("Enter");
   await expect(page.getByRole("link", { name: "Write on LinkedIn" })).toBeVisible();
+  await expect(page.getByText("My Mac didn’t answer")).toBeVisible();
   await question.fill("What is your favourite food?");
   await question.press("Enter");
   await expect(page.getByText("I won’t guess")).toBeVisible();

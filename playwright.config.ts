@@ -13,5 +13,11 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   // Tests the finished site, so run "npm run build" first.
-  webServer: { command: `npx next start -p ${port}`, port, reuseExistingServer: false },
+  webServer: {
+    command: `npx next start -p ${port}`,
+    port,
+    reuseExistingServer: false,
+    // Nobody answers there, just like when the Mac sleeps.
+    env: { ANSWER_SERVICE_URL: "http://localhost:9", ANSWER_SERVICE_KEY: "test" },
+  },
 });

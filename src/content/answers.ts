@@ -1,3 +1,5 @@
+import { shortVersion } from "./short-version.ts";
+
 export type Answer = {
   question: string;
   answer: string;
@@ -15,6 +17,12 @@ export const ask = {
   noAnswer: "I don’t have that written down, and I won’t guess. Ask Alisina directly?",
   toLinkedIn: "Ask on LinkedIn",
   how: "I wrote these answers. The search looks for your words in them, in your own browser. No AI, and nothing you type is sent anywhere.",
+  // These four lines are only shown when the answer service is connected.
+  howWithModel:
+    "I wrote these answers. A small open model on my own Mac reads your question and picks the one that fits. It can’t write anything itself, and I don’t save your question. When the Mac sleeps, a word search in your browser does the job.",
+  looking: "Asking the model on my Mac…",
+  byModel: "Picked by the model on my Mac.",
+  byWords: "My Mac didn’t answer, so your browser searched for your words instead.",
 };
 
 export const answers: Answer[] = [
@@ -59,8 +67,7 @@ export const answers: Answer[] = [
   },
   {
     question: "Which technologies do you use?",
-    answer:
-      "Mostly Python, TypeScript, React, Next.js, FastAPI, PostgreSQL and Docker, with language models and search where they fit.",
+    answer: shortVersion.tools,
     alsoAsked: "stack tools skills languages programming code framework rag database javascript know",
   },
   {
@@ -77,5 +84,12 @@ export const answers: Answer[] = [
       href: "https://www.linkedin.com/in/alisina-faramarzi-057ba4210/",
       label: "Write on LinkedIn",
     },
+  },
+  {
+    question: "How is this website built?",
+    answer:
+      "With Next.js and TypeScript. The pages are ready before you visit, and the demos run in your own browser. Every change is tested on a computer screen and a phone screen before it goes live.",
+    alsoAsked: "site page portfolio source github repository made architecture tests",
+    link: { href: "https://github.com/sina3131/portfolio", label: "Read the code" },
   },
 ];

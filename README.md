@@ -28,6 +28,11 @@ npm install
 npm run scores
 ```
 
+## The answer service
+
+The Ask page works on its own. With the service in `answer-service`, a small open model on your
+own computer picks the answer instead. The steps are in `answer-service/README.md`.
+
 ## Check it
 
 ```bash

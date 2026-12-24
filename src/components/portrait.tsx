@@ -7,7 +7,7 @@ import photo from "@/pictures/alisina-at-desk.jpg";
  */
 export function Portrait() {
   return (
-    <div className="relative isolate h-full w-full overflow-hidden bg-ground">
+    <aside aria-label="Photo" className="relative isolate h-full w-full overflow-hidden bg-ground">
       <Image
         src={photo}
         alt="Alisina Faramarzi sitting at a desk with folded hands"
@@ -17,6 +17,6 @@ export function Portrait() {
         className="object-cover object-[56%_5%] mix-blend-multiply"
       />
       <div className="absolute inset-0 bg-ink mix-blend-lighten" />
-    </div>
+    </aside>
   );
 }

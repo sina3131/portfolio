@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const side = "[data-side]";
@@ -39,7 +40,7 @@ const addresses = ["/", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/
   [1, 2, 3, 4, 5, 6].flatMap((scene) => [`/scene/${scene}`, `/scene/${scene}/underneath`]),
 );
 for (const address of addresses) {
-  test(`${address} fits the screen and has no errors`, async ({ page }) => {
+  test(`${address} fits the screen, has no errors and works for everybody`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
@@ -48,5 +49,22 @@ for (const address of addresses) {
     const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(tooWide).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
+
+    // axe looks for things that shut people out, such as weak contrast or a field without a name.
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
   });
 }
+
+test("a wrong address gets a page that helps", async ({ page }) => {
+  const response = await page.goto("/scene/7");
+  expect(response?.status()).toBe(404);
+  await page.getByRole("link", { name: "Go to the start" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("a shared link has a picture", async ({ page, request }) => {
+  await page.goto("/scene/4");
+  const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect((await request.get(new URL(picture!).pathname)).headers()["content-type"]).toBe("image/png");
+});
