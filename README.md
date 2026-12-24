@@ -33,5 +33,17 @@ npm run scores
 ```bash
 npm run lint
 npm run typecheck
+npm test              # the logic: search, assistant, filter, answers
 npm run build
+npx playwright install chromium   # only the first time
+npm run test:browser  # a real browser clicks through the finished site
+```
+
+GitHub runs the same checks on every push. See `.github/workflows/check.yml`.
+
+## Run it in Docker
+
+```bash
+docker build -t underneath .
+docker run --rm -p 3000:3000 underneath
 ```
