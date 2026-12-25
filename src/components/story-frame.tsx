@@ -14,6 +14,8 @@ import { WordPicture } from "./word-picture";
  */
 export function StoryFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  /** The front page brings its own picture. */
+  const isDoor = pathname === "/" || pathname === "/underneath";
   const side = pathname.endsWith("/underneath") ? "underneath" : "surface";
 
   // After a move, the keyboard and the screen reader continue from the new text.
@@ -38,13 +40,15 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
             <TopLink href="/ask">Ask</TopLink>
           </nav>
         </header>
-        <div className="-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:fixed lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:h-auto lg:w-[58%]">
-          {pathname === "/short" ? (
-            <Portrait />
-          ) : (
-            <WordPicture {...getPicture(pathname)} side={side} className="block h-full w-full" />
-          )}
-        </div>
+        {!isDoor && (
+          <div className="-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:fixed lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:h-auto lg:w-[58%]">
+            {pathname === "/short" ? (
+              <Portrait />
+            ) : (
+              <WordPicture {...getPicture(pathname)} side={side} className="block h-full w-full" />
+            )}
+          </div>
+        )}
         <main ref={mainRef} tabIndex={-1} className="py-6 outline-none lg:my-auto lg:w-[38%] lg:max-w-lg">
           {children}
         </main>

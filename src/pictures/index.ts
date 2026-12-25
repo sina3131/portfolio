@@ -20,7 +20,7 @@ const pictures: { paint: Paint; text: string }[] = [
 const comment = { paint: paintCommentBubble, text: commentWords };
 const question = { paint: paintAskBubble, text: askWords };
 
-/** The picture that belongs to an address. The door shows Karin, like scene 1. */
+/** The picture that belongs to an address. Any other address shows Karin, like scene 1. */
 export function getPicture(pathname: string) {
   if (pathname.startsWith("/linkedin-assist")) return comment;
   if (pathname === "/ask") return question;

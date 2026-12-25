@@ -40,6 +40,8 @@
   --picture-lens: #0d5a34;
   --picture-letter: #7fe0a0;
   --picture-bright: #d9ffe4;
+  --picture-walker: #00a457;
+  --picture-edge: #f3fff7;
 }
 
 @theme inline {
@@ -57,4 +59,30 @@
   to {
     offset-distance: 100%;
   }
+}
+
+/* A thin line with a round handle that is big enough for a thumb. */
+.slider {
+  appearance: none;
+  height: 32px;
+  width: 100%;
+  cursor: pointer;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat;
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid var(--ground);
+  background: var(--ink);
+}
+
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid var(--ground);
+  background: var(--ink);
 }

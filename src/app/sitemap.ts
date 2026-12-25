@@ -7,6 +7,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     `/scene/${number}`,
     `/scene/${number}/underneath`,
   ]);
-  const pages = ["/", "/short", "/linkedin-assist", "/linkedin-assist/underneath", "/ask"];
+  const pages = ["/", "/underneath", "/short", "/linkedin-assist", "/linkedin-assist/underneath", "/ask"];
   return [...pages, ...scenes].map((path) => ({ url: site.address + path }));
 }

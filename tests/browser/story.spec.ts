@@ -40,7 +40,7 @@ test("a recruiter finds the career line with one click", async ({ page }) => {
   expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
 });
 
-const addresses = ["/", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath"].concat(
+const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath"].concat(
   [1, 2, 3, 4, 5, 6].flatMap((scene) => [`/scene/${scene}`, `/scene/${scene}/underneath`]),
 );
 for (const address of addresses) {
