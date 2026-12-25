@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { getPicture } from "@/pictures";
-import { Portrait } from "./portrait";
 import { Side } from "./side";
 import { WordPicture } from "./word-picture";
 
@@ -16,7 +15,7 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   /** The front page brings its own picture. */
   const isDoor = pathname === "/" || pathname === "/underneath";
-  /** The short version starts with a photo. The text below it uses the whole screen. */
+  /** The short version has its own pictures, and uses the whole screen. */
   const isShort = pathname === "/short";
   const side = pathname.endsWith("/underneath") ? "underneath" : "surface";
 
@@ -42,15 +41,9 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
             <TopLink href="/ask">Ask</TopLink>
           </nav>
         </header>
-        {!isDoor && (
-          <div
-            className={`-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:right-0 lg:mx-0 lg:mt-0 lg:w-[58%] ${isShort ? "lg:absolute lg:top-0 lg:h-svh" : "lg:fixed lg:inset-y-0 lg:h-auto"}`}
-          >
-            {isShort ? (
-              <Portrait />
-            ) : (
-              <WordPicture {...getPicture(pathname)} side={side} className="block h-full w-full" />
-            )}
+        {!isDoor && !isShort && (
+          <div className="-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:fixed lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:h-auto lg:w-[58%]">
+            <WordPicture {...getPicture(pathname)} side={side} className="block h-full w-full" />
           </div>
         )}
         <main

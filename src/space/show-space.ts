@@ -251,7 +251,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       look(new Vector3(0, 0, 0));
       turn.target = nearestTurn(isTall ? 0 : -0.16, turn.value);
       tilt.target = 0.1;
-      distance.target = isTall ? (isEmbedded ? 18.5 : 21.5) : Math.max(13.5, 28 / Math.max(1, width / height));
+      distance.target = isTall ? (isEmbedded ? 18.5 : 21.5) : Math.max(13.5, (width / height < 1.3 ? 32 : 28) / (width / height));
       asideX.target = 0;
       asideY.target = isEmbedded || isWide ? 0 : -0.075;
     }
@@ -332,7 +332,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     seen.copy(node.place).project(camera);
     const far = camera.position.distanceTo(node.place);
     // Measured on the screen, so that the name is below the shape from every angle.
-    const below = toScreen(far) * node.size * (node.address.includes("/") ? 1.12 : 1.3);
+    const below = toScreen(far) * node.size * (node.address.includes("/") ? 1.12 : 1.42);
     const isInFront = seen.z < 1;
     // Names at the back are smaller and weaker, but never too weak to read.
     const near = level.company ? Math.min(1, Math.max(0, (distance.value + 4 - far) / 8)) : 1;

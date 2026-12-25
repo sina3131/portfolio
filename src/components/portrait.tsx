@@ -11,7 +11,6 @@ export function Portrait() {
         src={photo}
         alt="Alisina Faramarzi sitting at a desk with folded hands"
         fill
-        preload
         sizes="(min-width: 1024px) 178vh, max(100vw, 61vh)"
         className="object-cover object-[56%_5%]"
       />
