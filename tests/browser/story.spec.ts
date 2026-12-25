@@ -36,7 +36,9 @@ test("a recruiter finds the career line with one click", async ({ page }) => {
   await expect(page.getByRole("img", { name: /Alisina Faramarzi/ })).toBeVisible();
 
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: /Download my CV/ }).click();
+  const cv = page.getByRole("link", { name: "My CV", exact: true });
+  await expect(cv).toBeInViewport();
+  await cv.click();
   expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
 });
 

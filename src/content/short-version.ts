@@ -41,6 +41,7 @@ export const shortVersion = {
   toStory: "Now take me underneath",
   toProject: "See LinkedIn Assist",
   toCv: "Download my CV (PDF)",
+  toCvQuick: "My CV",
   toLinkedIn: "LinkedIn",
 };
 

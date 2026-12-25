@@ -17,9 +17,13 @@ export default function ShortVersion() {
       {/* The line fills the first screen, but the top of the photo shows that there is more. */}
       <section aria-labelledby="line" className="-mx-4 flex flex-col sm:-mx-16 lg:h-[calc(100svh-6.5rem)] lg:min-h-[34rem]">
         <div className="px-4 sm:px-16 lg:pt-6">
-          <h1 id="line" className="text-2xl font-medium tracking-tight xl:text-3xl">
-            {shortVersion.lineTitle}
-          </h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 id="line" className="text-2xl font-medium tracking-tight xl:text-3xl">
+              {shortVersion.lineTitle}
+            </h1>
+            {/* Somebody in a hurry gets the CV without scrolling. */}
+            <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
+          </div>
           <p className="mt-2 max-w-xl">{shortVersion.lineHint}</p>
         </div>
         <div className="relative h-[79svh] sm:h-[64svh] lg:h-auto lg:flex-1">
