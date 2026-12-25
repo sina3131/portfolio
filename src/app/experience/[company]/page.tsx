@@ -25,7 +25,7 @@ export default async function CompanyPage({ params }: Props) {
         {company.when}
       </p>
       <p className="mt-3 hidden text-[16px] text-pretty sm:block">{company.about}</p>
-      <p className="mt-3 hidden text-[16px] lg:block">{experience.hintCompany}</p>
+      <p className="mt-3 hidden text-[16px] motion-reduce:lg:block">{experience.hintCompany}</p>
       <details className="pointer-events-auto mt-3 hidden rounded-2xl bg-ground/80 lg:block">
         <summary className="w-fit cursor-pointer py-2 font-medium underline underline-offset-4 outline-offset-2 focus-visible:outline-3">
           {experience.allToolsTitle}
