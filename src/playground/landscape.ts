@@ -86,3 +86,24 @@ export function takeStep(walker: Walker, { step, momentum, hills }: DescentSetti
 
 export const isNear = (one: Point, other: Point) =>
   Math.hypot(one.x - other.x, one.y - other.y) < 0.15;
+
+/** How high the ribbon floats above the lowest place. */
+export const LAMP_HEIGHT = 1.22;
+
+/** One place on the ground: how high it is, how dark, and how much light from the ribbon reaches it. */
+export function groundAt(x: number, y: number, hills: number, lowest: Point) {
+  const height = heightAt(x, y, hills);
+  const slope = slopeAt(x, y, hills);
+  // Light falls in from one side, and deep places are darker.
+  const light = 0.42 - 0.24 * slope.x + 0.2 * slope.y;
+  // Ground that faces the ribbon gets more of its light, and so does ground that is close.
+  const lamp = heightAt(lowest.x, lowest.y, hills) + LAMP_HEIGHT * 0.6;
+  const [toX, toY, up] = [lowest.x - x, lowest.y - y, lamp - height];
+  const distance = Math.hypot(toX, toY, up);
+  const facing = (up - toX * slope.x - toY * slope.y) / (distance * Math.hypot(slope.x, slope.y, 1));
+  return {
+    height,
+    shade: Math.min(1, Math.max(0.1, 1 - light - 0.3 * height)),
+    lit: Math.max(0, facing) * Math.min(1, (0.62 / distance) ** 2.6),
+  };
+}

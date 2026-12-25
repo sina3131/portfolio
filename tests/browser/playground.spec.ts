@@ -8,15 +8,16 @@ async function slide(page: Page, name: string, key: "Home" | "End") {
 test("big steps throw the dots off the map", async ({ page }) => {
   await page.goto("/");
   await slide(page, "Step size", "End");
-  await expect(page.getByText("The steps are too big")).toBeVisible();
+  // The test computers have no graphics card, so the universe takes a while to start there.
+  await expect(page.getByText("The steps are too big")).toBeVisible({ timeout: 15_000 });
 });
 
 test("the landscape turns into a network that learns", async ({ page }) => {
   await page.goto("/");
-  await page.locator("canvas").evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
+  await page.locator("canvas").last().evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
   await page.getByRole("link", { name: "Neural network" }).click();
   await expect(page).toHaveURL("/underneath");
-  await expect(page.locator("canvas")).toHaveAttribute("data-same", "yes");
+  await expect(page.locator("canvas").last()).toHaveAttribute("data-same", "yes");
   await expect(page.getByText("It has got it.")).toBeVisible({ timeout: 25_000 });
 
   await page.getByText("Ring").click();
@@ -38,4 +39,26 @@ test("without motion, the result is there at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/underneath");
   await expect(page.getByText(/^Round 1500/)).toBeVisible();
+});
+
+test("the universe opens behind both pages", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-side]")).toHaveAttribute("data-side", "underneath");
+  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
+  await page.getByRole("link", { name: "Neural network" }).click();
+  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
+});
+
+test("without 3D, the front page still works", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith("webgl") ? null : Reflect.apply(original, this, [kind, ...rest]);
+    } as typeof original;
+  });
+  await page.goto("/");
+  await expect(page.getByText(/found the lowest valley/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "loading");
+  await page.getByRole("link", { name: "Neural network" }).click();
+  await expect(page.getByText(/^Round \d+/)).toBeVisible();
 });

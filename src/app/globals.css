@@ -42,12 +42,12 @@
   --picture-lens: #0d5a34;
   --picture-letter: #7fe0a0;
   --picture-bright: #d9ffe4;
-  --picture-far: #4b6457;
+  --picture-far: #3f8f66;
+  --picture-ground: #07140e;
   --picture-goal: #b0122e;
   --picture-goal-dark: #4b0713;
   --picture-goal-bright: #d81638;
   --picture-goal-hot: #f25571;
-  --picture-edge: #f3fff7;
 }
 
 @theme inline {

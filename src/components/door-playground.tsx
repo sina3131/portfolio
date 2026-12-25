@@ -25,13 +25,32 @@ export function DoorPlayground() {
   const [news, setNews] = useState<News | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const backdropRef = useRef<HTMLCanvasElement>(null);
+  const [hasCosmos, setHasCosmos] = useState(false);
   const playgroundRef = useRef<ReturnType<typeof showPlayground>>(null);
 
   useEffect(() => {
     const settings = { descent: firstDescent, training: firstTraining };
-    const playground = showPlayground(canvasRef.current!, settings, setNews);
+    const backdrop = backdropRef.current!;
+    const playground = showPlayground(canvasRef.current!, backdrop, settings, setNews);
     playgroundRef.current = playground;
-    return () => playground.stop();
+
+    let isGone = false;
+    // The universe is big, so it loads after the page itself.
+    import("@/cosmos/show-cosmos")
+      .then(({ showCosmos }) => {
+        if (isGone) return;
+        const style = getComputedStyle(backdrop);
+        const colour = (name: string) => style.getPropertyValue(name).trim();
+        playground.addCosmos(showCosmos(backdrop, { ground: colour("--picture-ground"), hot: colour("--picture-goal-hot") }));
+        setHasCosmos(true);
+      })
+      // Some browsers have no 3D. Then the playground draws a simpler landscape.
+      .catch(() => {});
+    return () => {
+      isGone = true;
+      playground.stop();
+    };
   }, []);
 
   // The playground does the drawing. React only tells it what the visitor changed.
@@ -40,91 +59,99 @@ export function DoorPlayground() {
   useEffect(() => playgroundRef.current?.pause(isPaused), [isPaused]);
 
   return (
-    <div className="contents lg:fixed lg:inset-y-0 lg:right-0 lg:flex lg:w-[62%] lg:flex-col lg:pt-16 lg:pb-7">
+    <>
       <canvas
-        ref={canvasRef}
+        ref={backdropRef}
         aria-hidden
-        className="order-2 -mx-4 h-[42svh] w-screen cursor-grab touch-pan-y active:cursor-grabbing sm:-mx-16 lg:mx-0 lg:h-0 lg:w-full lg:grow"
+        data-cosmos={hasCosmos ? "ready" : "loading"}
+        className={`pointer-events-none absolute inset-0 -z-10 h-full w-full transition-opacity duration-1000 motion-reduce:transition-none lg:fixed ${hasCosmos ? "" : "opacity-0"}`}
       />
-      <section
-        aria-label={door.viewsLabel}
-        className="order-3 flex flex-col gap-4 lg:pt-4 lg:pr-16 lg:pl-8"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <ViewLink href="/" isCurrent={view === "landscape"}>
-            {door.views.landscape}
-          </ViewLink>
-          <ViewLink href="/underneath" isCurrent={view === "network"}>
-            {door.views.network}
-          </ViewLink>
-          <div className="ml-auto flex">
-            <TextButton onClick={() => playgroundRef.current?.startOver()}>{door.startOver}</TextButton>
-            <TextButton onClick={() => setIsPaused(!isPaused)}>
-              {isPaused ? door.play : door.pause}
-            </TextButton>
+      <div className="contents lg:fixed lg:inset-y-0 lg:right-0 lg:flex lg:w-[62%] lg:flex-col lg:pt-16 lg:pb-7">
+        <canvas
+          ref={canvasRef}
+          aria-hidden
+          className="order-2 -mx-4 h-[42svh] w-screen cursor-grab touch-pan-y active:cursor-grabbing sm:-mx-16 lg:mx-0 lg:h-0 lg:w-full lg:grow"
+        />
+        <section
+          aria-label={door.viewsLabel}
+          className="order-3 flex flex-col gap-4 lg:pt-4 lg:pr-16 lg:pl-8"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <ViewLink href="/" isCurrent={view === "landscape"}>
+              {door.views.landscape}
+            </ViewLink>
+            <ViewLink href="/underneath" isCurrent={view === "network"}>
+              {door.views.network}
+            </ViewLink>
+            <div className="ml-auto flex">
+              <TextButton onClick={() => playgroundRef.current?.startOver()}>{door.startOver}</TextButton>
+              <TextButton onClick={() => setIsPaused(!isPaused)}>
+                {isPaused ? door.play : door.pause}
+              </TextButton>
+            </div>
           </div>
-        </div>
 
-        {view === "landscape" ? (
-          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
-            <Slider
-              label={landscape.step}
-              value={descent.step}
-              min={0.001}
-              max={0.8}
-              multiplies
-              onChange={(step) => setDescent({ ...descent, step })}
-            />
-            <Slider
-              label={landscape.momentum}
-              value={descent.momentum}
-              min={0}
-              max={0.97}
-              onChange={(momentum) => setDescent({ ...descent, momentum })}
-            />
-            <Slider
-              label={landscape.hills}
-              value={descent.hills}
-              min={0}
-              max={1}
-              onChange={(hills) => setDescent({ ...descent, hills })}
-            />
-          </div>
-        ) : (
-          <div className="grid items-end gap-x-8 gap-y-3 sm:grid-cols-[1fr_1fr_auto]">
-            <Slider
-              label={network.neurons}
-              value={training.neurons}
-              min={2}
-              max={8}
-              whole
-              onChange={(neurons) => setTraining({ ...training, neurons })}
-            />
-            <Slider
-              label={network.step}
-              value={training.step}
-              min={0.0005}
-              max={0.3}
-              multiplies
-              onChange={(step) => setTraining({ ...training, step })}
-            />
-            <Options
-              question={network.picture}
-              options={network.pictures}
-              chosen={training.picture}
-              onChoose={(picture) => setTraining({ ...training, picture })}
-            />
-          </div>
-        )}
+          {view === "landscape" ? (
+            <div className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
+              <Slider
+                label={landscape.step}
+                value={descent.step}
+                min={0.001}
+                max={0.8}
+                multiplies
+                onChange={(step) => setDescent({ ...descent, step })}
+              />
+              <Slider
+                label={landscape.momentum}
+                value={descent.momentum}
+                min={0}
+                max={0.97}
+                onChange={(momentum) => setDescent({ ...descent, momentum })}
+              />
+              <Slider
+                label={landscape.hills}
+                value={descent.hills}
+                min={0}
+                max={1}
+                onChange={(hills) => setDescent({ ...descent, hills })}
+              />
+            </div>
+          ) : (
+            <div className="grid items-end gap-x-8 gap-y-3 sm:grid-cols-[1fr_1fr_auto]">
+              <Slider
+                label={network.neurons}
+                value={training.neurons}
+                min={2}
+                max={8}
+                whole
+                onChange={(neurons) => setTraining({ ...training, neurons })}
+              />
+              <Slider
+                label={network.step}
+                value={training.step}
+                min={0.0005}
+                max={0.3}
+                multiplies
+                onChange={(step) => setTraining({ ...training, step })}
+              />
+              <Options
+                question={network.picture}
+                options={network.pictures}
+                chosen={training.picture}
+                onChoose={(picture) => setTraining({ ...training, picture })}
+              />
+            </div>
+          )}
 
-        <p className="min-h-[3em] font-medium tabular-nums lg:min-h-0">
-          {news &&
-            (view === "landscape"
-              ? landscape.news(news.descent)
-              : network.news(news.rounds, news.right, training))}
-        </p>
-      </section>
-    </div>
+          <p className="min-h-[3em] font-medium tabular-nums lg:min-h-0">
+            {news &&
+              (view === "landscape"
+                ? landscape.news(news.descent)
+                : network.news(news.rounds, news.right, training))}
+          </p>
+        </section>
+      </div>
+    </>
   );
 }
 

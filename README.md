@@ -21,6 +21,10 @@ The companies and projects in the 3D space are in `src/content/experience.ts`. T
 in `src/space`: `forms.ts` has the shapes, `places.ts` says where they are,
 `sky.ts` has the universe around them, and `guide.ts` has the hand that shows how it works.
 
+The front page has two layers. `src/playground` has the landscape and the network that visitors
+play with. `src/cosmos` has the universe behind them, with one file for each thing in it, such as
+`black-hole.ts`. `show-cosmos.ts` says where each thing hangs.
+
 ## Change the documents in scene 4
 
 The search reads `src/content/documents.ts`. The word search runs in the browser. The scores for

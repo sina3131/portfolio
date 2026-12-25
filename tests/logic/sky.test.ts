@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { createGalaxy, createRings, createStars } from "@/space/sky";
+import { createGalaxy, createRings } from "@/space/sky";
+import { createStars } from "@/space/stars";
 import { Vector3 } from "three";
 
 test("the sky is full of small stars, with a few big ones", () => {
