@@ -24,6 +24,8 @@ const RIPPLE_TIME = 1900;
 const NUMBERS_TIME = 90;
 const WORK_TIME = 4;
 const LONGEST_TRAINING = 6000;
+/** A slow device skips pictures, so that the dots still walk at the right speed. */
+const LONGEST_FRAME = 250;
 
 /** One small mark. In the landscape it is a block of ground, in the network it is a number. */
 type Mark = {
@@ -560,7 +562,7 @@ export function showPlayground(
   function draw(time: number) {
     frame = 0;
     if (!width || !height) return;
-    const passed = lastTime ? Math.min(50, time - lastTime) : 16;
+    const passed = lastTime ? Math.min(LONGEST_FRAME, time - lastTime) : 16;
     lastTime = time;
 
     if (goal !== null && progress !== goal) {

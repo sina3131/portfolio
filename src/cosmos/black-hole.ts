@@ -1,4 +1,4 @@
-import { FloatType, HalfFloatType, NearestFilter, type Texture, type WebGLRenderer } from "three";
+import { FloatType, HalfFloatType, type Texture, type WebGLRenderer } from "three";
 import { NOISE, paintOnce } from "@/space/paint";
 import { createSheet } from "./sheet";
 
@@ -55,7 +55,7 @@ const gasPainter = /* glsl */ `
 `;
 
 const fragmentShader = /* glsl */ `
-  uniform sampler2D discs, discsExact, bent, gas, clouds;
+  uniform sampler2D discs, bent, gas, clouds;
   uniform float time;
   uniform mat4 modelMatrix;
 
@@ -93,7 +93,7 @@ const fragmentShader = /* glsl */ `
   void main() {
     vec2 uv = spot * 0.5 + 0.5;
     float far = length(spot);
-    vec4 hits = texture2D(discs, uv), exact = texture2D(discsExact, uv);
+    vec4 hits = texture2D(discs, uv), exact = texelFetch(discs, ivec2(uv * vec2(textureSize(discs, 0))), 0);
     // Between a hit and a miss there is nothing to mix.
     if (distance(hits.xy, exact.xy) > 1.2) hits.xy = exact.xy;
     bool isTorn = distance(hits.zw, exact.zw) > 0.6;
@@ -123,10 +123,9 @@ export function createBlackHole(renderer: WebGLRenderer, clouds: Texture, ground
   const canMix = renderer.extensions.has("OES_texture_float_linear") && renderer.extensions.has("EXT_color_buffer_float");
   const options = { type: canMix ? FloatType : HalfFloatType };
   const discs = paintOnce(renderer, { width: size, height: size, fragmentShader: followLight("disc"), options });
-  const discsExact = paintOnce(renderer, { width: size, height: size, fragmentShader: followLight("disc"), options: { ...options, minFilter: NearestFilter, magFilter: NearestFilter } });
   const bent = paintOnce(renderer, { width: size, height: size, fragmentShader: followLight("sky"), options });
   const gas = paintOnce(renderer, { width: 1024, height: 256, fragmentShader: gasPainter });
-  const pictures = { discs, discsExact, bent, gas };
+  const pictures = { discs, bent, gas };
 
   const uniforms = {
     time: { value: 0 },

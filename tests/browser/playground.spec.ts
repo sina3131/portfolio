@@ -8,7 +8,8 @@ async function slide(page: Page, name: string, key: "Home" | "End") {
 test("big steps throw the dots off the map", async ({ page }) => {
   await page.goto("/");
   await slide(page, "Step size", "End");
-  await expect(page.getByText("The steps are too big")).toBeVisible();
+  // The test computers have no graphics card, so the universe takes a while to start there.
+  await expect(page.getByText("The steps are too big")).toBeVisible({ timeout: 15_000 });
 });
 
 test("the landscape turns into a network that learns", async ({ page }) => {
