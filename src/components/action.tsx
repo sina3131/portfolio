@@ -20,6 +20,15 @@ export function ActionLink({ look = "quiet", href, children }: { look?: Look; hr
   );
 }
 
+/** Saves a file on the visitor's computer. */
+export function ActionDownload({ file, children }: { file: string; children: React.ReactNode }) {
+  return (
+    <a href={file} download className={shape}>
+      {children}
+    </a>
+  );
+}
+
 type ButtonProps = {
   look?: Look;
   /** "submit" sends the form that the button stands in. */

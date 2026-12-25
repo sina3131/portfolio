@@ -11,6 +11,7 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/public ./public
 COPY --from=build /app/.next/static ./.next/static
 # Next.js saves resized photos here.
 RUN mkdir .next/cache && chown node .next/cache

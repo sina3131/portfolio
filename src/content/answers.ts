@@ -92,4 +92,10 @@ export const answers: Answer[] = [
     alsoAsked: "site page portfolio source github repository made architecture tests",
     link: { href: "https://github.com/sina3131/portfolio", label: "Read the code" },
   },
+  {
+    question: "Can I see your CV?",
+    answer: "Yes. It is at the end of the short version, as a PDF.",
+    alsoAsked: "resume résumé curriculum vitae download pdf career",
+    link: { href: "/short", label: "Go to the short version" },
+  },
 ];

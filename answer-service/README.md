@@ -75,7 +75,7 @@ Never put the key or the tunnel code on GitHub or in a chat.
 
 ## Test the model
 
-`questions.json` has 34 questions where we know the right answer. Run them before you change the
+`questions.json` has 36 questions where we know the right answer. Run them before you change the
 model, the instructions or the answers:
 
 ```bash
@@ -84,11 +84,11 @@ uv run try_questions.py qwen3.5:4b
 
 | | Right | Wrong answer | No answer, but should have |
 |---|---|---|---|
-| Word search, no model | 18 | 8 | 8 |
-| qwen3.5:2b | 29 | 4 | 1 |
-| qwen3.5:4b | 34 | 0 | 0 |
+| Word search, no model | 20 | 8 | 8 |
+| qwen3.5:2b | 30 | 4 | 2 |
+| qwen3.5:4b | 35 | 0 | 1 |
 
-Measured on 24 December 2026. It is a small test that we wrote ourselves, so it helps to compare
+Measured on 25 December 2026. It is a small test that we wrote ourselves, so it helps to compare
 models, but it is no promise about real visitors.
 
 ## Check the code

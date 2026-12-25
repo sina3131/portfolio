@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionLink } from "@/components/action";
+import { ActionDownload, ActionLink } from "@/components/action";
 import { linkedIn } from "@/content/ending";
-import { shortVersion } from "@/content/short-version";
+import { cv, shortVersion } from "@/content/short-version";
 
 export const metadata: Metadata = {
   title: shortVersion.title,
@@ -58,6 +58,7 @@ export default function ShortVersion() {
           {shortVersion.toStory}
         </ActionLink>
         <ActionLink href="/linkedin-assist">{shortVersion.toProject}</ActionLink>
+        <ActionDownload file={cv}>{shortVersion.toCv}</ActionDownload>
         <ActionLink href={linkedIn}>{shortVersion.toLinkedIn}</ActionLink>
       </div>
     </div>

@@ -47,5 +47,9 @@ export const shortVersion = {
   languages: "Swedish and Persian are native, English is fluent.",
   toStory: "Now take me underneath",
   toProject: "See LinkedIn Assist",
+  toCv: "Download my CV (PDF)",
   toLinkedIn: "LinkedIn",
 };
+
+/** Without phone number, private email and names of clients. Keep it that way in a new version. */
+export const cv = "/Alisina-Faramarzi-CV.pdf";

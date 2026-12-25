@@ -57,6 +57,7 @@ describe("ask about Alisina", () => {
     ["can I hire you?", "Could we work together?"],
     ["do you know Python", "Which technologies do you use?"],
     ["tell me about your experience", "What did you do at Substorm?"],
+    ["do you have a CV?", "Can I see your CV?"],
     ["is our data safe with a local model", "Can AI run without sending our data away?"],
   ])("%s", (question, expected) => {
     expect(findAnswer(question)?.question).toBe(expected);

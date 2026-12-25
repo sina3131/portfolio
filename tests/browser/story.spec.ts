@@ -34,6 +34,10 @@ test("a recruiter finds the career line with one click", async ({ page }) => {
   await page.getByRole("link", { name: "Show me the surface" }).click();
   await expect(page.getByText("Eggsplain")).toBeVisible();
   await expect(page.getByRole("img", { name: /Alisina Faramarzi/ })).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: /Download my CV/ }).click();
+  expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
 });
 
 const addresses = ["/", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath"].concat(
