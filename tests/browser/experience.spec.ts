@@ -37,6 +37,26 @@ test.describe("with less motion", () => {
     await expect(page).toHaveURL("/experience");
   });
 
+  test("a name keeps the focus when the 3D starts late", async ({ page }) => {
+    // Scripts from the page itself come at once. The 3D is asked for later, and has to wait.
+    let isLoaded = false;
+    let release = () => {};
+    const waiting = new Promise<void>((resolve) => (release = resolve));
+    page.on("domcontentloaded", () => (isLoaded = true));
+    await page.route("**/*.js", async (route) => {
+      if (isLoaded) await waiting;
+      await route.continue();
+    });
+    await page.goto("/experience/eggsplain", { waitUntil: "domcontentloaded" });
+    const list = page.locator(".space-list");
+    const name = page.getByRole("link", { name: /^An ad platform/ });
+    await expect(list).toBeVisible();
+    await name.focus();
+    release();
+    await expect(list).toHaveCount(0);
+    await expect(name).toBeFocused();
+  });
+
   test("dragging turns the space, and is not a choice", async ({ page, isMobile }) => {
     test.skip(isMobile, "This one uses a mouse");
     await page.goto("/experience/substorm");

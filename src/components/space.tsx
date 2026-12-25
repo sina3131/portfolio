@@ -101,7 +101,7 @@ export function Space({ level, isEmbedded = false }: Props) {
                   if (element) labels.current.set(address, element);
                   else labels.current.delete(address);
                 }}
-                className={is3D ? "invisible absolute top-0 left-0 origin-top" : ""}
+                className={is3D ? "absolute top-0 left-0 origin-top opacity-0" : ""}
               >
                 <Link
                   href={`/experience/${address}`}
