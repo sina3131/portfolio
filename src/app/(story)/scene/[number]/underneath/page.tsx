@@ -6,7 +6,8 @@ import { RepairAssistant } from "@/components/demos/repair-assistant";
 import { SceneLinks } from "@/components/scene-links";
 import { Steps } from "@/components/steps";
 import { SystemMap } from "@/components/system-map";
-import { ending, linkedIn } from "@/content/ending";
+import { booking, linkedIn } from "@/content/contact";
+import { ending } from "@/content/ending";
 import type { Scene } from "@/content/scene";
 import { getScene, sceneList, sceneNumbers } from "@/content/scenes";
 
@@ -78,9 +79,10 @@ function Ending() {
         {ending.question}
       </h2>
       <div className="flex flex-wrap gap-3">
-        <ActionLink href={linkedIn} look="strong">
-          {ending.toLinkedIn}
+        <ActionLink href={booking.href} look="strong">
+          {booking.label}
         </ActionLink>
+        <ActionLink href={linkedIn}>{ending.toLinkedIn}</ActionLink>
         <ActionLink href="/short">{ending.toShortVersion}</ActionLink>
       </div>
     </section>

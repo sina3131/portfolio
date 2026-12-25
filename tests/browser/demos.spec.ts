@@ -85,7 +85,7 @@ test("ask: uses the word search when the Mac sleeps, and does not guess", async 
   const question = page.getByLabel("Your question");
   await question.fill("Can I hire you?");
   await question.press("Enter");
-  await expect(page.getByRole("link", { name: "Write on LinkedIn" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Book a call" })).toBeVisible();
   await expect(page.getByText("My Mac didn’t answer")).toBeVisible();
   await question.fill("What is your favourite food?");
   await question.press("Enter");

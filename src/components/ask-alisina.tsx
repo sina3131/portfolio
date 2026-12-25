@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { answers, ask, type Answer } from "@/content/answers";
-import { linkedIn } from "@/content/ending";
+import { linkedIn } from "@/content/contact";
 import { askModel } from "@/demos/ask-model";
 import { findAnswer } from "@/demos/find-answer";
 import { ActionButton, ActionLink } from "./action";

@@ -1,3 +1,4 @@
+import { booking } from "./contact.ts";
 import { shortVersion } from "./short-version.ts";
 
 export type Answer = {
@@ -78,12 +79,9 @@ export const answers: Answer[] = [
   },
   {
     question: "Could we work together?",
-    answer: "Let’s talk about it. Write to me on LinkedIn and tell me what you have in mind.",
-    alsoAsked: "hire hiring contact meeting interview available recruit help email call reach",
-    link: {
-      href: "https://www.linkedin.com/in/alisina-faramarzi-057ba4210/",
-      label: "Write on LinkedIn",
-    },
+    answer: "Let’s talk about it. Pick a time that suits you, and tell me what you have in mind.",
+    alsoAsked: "hire hiring contact meeting interview available recruit help email call book reach",
+    link: booking,
   },
   {
     question: "How is this website built?",

@@ -42,6 +42,17 @@ test("a recruiter finds the career line with one click", async ({ page }) => {
   expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
 });
 
+test("a visitor can book a call where they decide to get in touch", async ({ page }) => {
+  for (const address of ["/short", "/experience/substorm/quality-checks", "/scene/6/underneath"]) {
+    await page.goto(address);
+    const book = page.getByRole("link", { name: "Book a call" }).first();
+    await expect(book).toBeVisible();
+    await expect(book).toHaveAttribute("href", /^https:\/\/cal\.com\/alisina-faramarzi-313\//);
+    // On the short version it must be there without scrolling.
+    if (address === "/short") await expect(book).toBeInViewport();
+  }
+});
+
 const experience = ["", "/eggsplain", "/substorm", "/face2face", "/substorm/quality-checks", "/face2face/days"];
 const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath"].concat(
   experience.map((rest) => `/experience${rest}`),

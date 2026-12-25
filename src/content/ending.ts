@@ -5,5 +5,3 @@ export const ending = {
   toLinkedIn: "Tell me on LinkedIn",
   toShortVersion: "Who built this?",
 };
-
-export const linkedIn = "https://www.linkedin.com/in/alisina-faramarzi-057ba4210/";
