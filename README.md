@@ -18,7 +18,8 @@ Open http://localhost:3000.
 All text of the story is in `src/content`. Each scene has its own file in `src/content/scenes`.
 
 The companies and projects in the 3D space are in `src/content/experience.ts`. The space itself is
-in `src/space`: `forms.ts` has the shapes, `places.ts` says where they are.
+in `src/space`: `forms.ts` has the shapes, `places.ts` says where they are,
+`sky.ts` has the universe around them, and `guide.ts` has the hand that shows how it works.
 
 ## Change the documents in scene 4
 

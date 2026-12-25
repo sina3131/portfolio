@@ -234,8 +234,9 @@
   }
 }
 
-/* Text that floats in the space stays readable when a shape passes behind it. */
+/* Text that floats in the space stays readable when a shape or a galaxy passes behind it. */
 .space-text {
+  background: radial-gradient(farthest-side at 35% 45%, color-mix(in srgb, var(--ground) 80%, transparent) 30%, transparent);
   text-shadow:
     0 0 4px var(--ground),
     0 0 12px var(--ground),
