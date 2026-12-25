@@ -61,6 +61,7 @@ export function Space({ level, isEmbedded = false }: Props) {
           colours: {
             mark: style.getPropertyValue(isEmbedded ? "--picture-block" : "--picture-letter").trim(),
             hot: style.getPropertyValue(isEmbedded ? "--picture-goal" : "--picture-goal-hot").trim(),
+            ground: style.getPropertyValue("--ground").trim(),
             isDark: !isEmbedded,
           },
           findLabel: (address) => labels.current.get(address) ?? null,

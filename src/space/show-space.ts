@@ -17,6 +17,7 @@ import { getHandStep, roundTime, type Lessons } from "./guide";
 import { createShape, type Colours, type Shape } from "./marks";
 import { createFollower, nearestTurn } from "./motion";
 import { bestTurn, placeCompanies, placeProjects } from "./places";
+import { createSky } from "./sky";
 
 /** Where the visitor is. No company: at the line. No project: inside a company. */
 export type Level = { company?: string; project?: string };
@@ -82,8 +83,13 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   let companies: Company[] = [];
   let path: Shape;
   let dust: Shape | null = null;
+  let sky: ReturnType<typeof createSky> | null = null;
   let words: { group: Group; address: string; strength: ReturnType<typeof createFollower> }[] = [];
   let clock = 0;
+  // A slow device gets a picture with fewer pixels, so that the movement stays smooth.
+  let slowFrames = 0;
+  let mostRatio = 2;
+  const getRatio = () => Math.min(mostRatio, window.devicePixelRatio);
   // The sway has its own clock. It stops while somebody points at a name, so that the name stands still.
   let sway = 0;
   let lastTime = 0;
@@ -150,14 +156,15 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     path = createPath();
     scene.add(path);
     if (!isEmbedded && !dust) {
-      const marks = Array.from({ length: 1300 }, (): Mark => {
-        const [angle, up, far] = [Math.random() * 7, Math.random() * 2 - 1, 9 + Math.random() * 20];
+      const marks = Array.from({ length: 420 }, (): Mark => {
+        const [angle, up, far] = [Math.random() * 7, Math.random() * 2 - 1, 7 + Math.random() * 20];
         return [Math.cos(angle) * far, up * 15, Math.sin(angle) * far];
       });
-      dust = createShape(marks, { size: 0.05, colours });
-      dust.material.uniforms.strength.value = 0.5;
-      scene.add(dust);
+      dust = createShape(marks, { size: 0.03, colours });
+      sky = createSky(renderer, colours.ground);
+      scene.add(dust, sky.group);
     }
+    sky?.fit(isTall);
   }
 
   /** The line through all companies: a band of marks that twists on its way. */
@@ -282,7 +289,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     for (const node of companies) {
       const isHere = node === company;
       node.grow.target = isHere ? GROWN : 1;
-      node.strength.target = company ? (isHere ? (project ? 0.16 : 0.42) : 0) : 1;
+      node.strength.target = company ? (isHere ? (project ? 0.3 : 0.75) : 0) : 1;
       node.gather.target = 1;
       for (const one of node.projects) {
         one.strength.target = isHere ? (project ? (one === project ? 1 : 0.1) : 0.95) : 0;
@@ -318,7 +325,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     height = canvas.clientHeight;
     if (!width || !height) return;
     widths = new WeakMap();
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    renderer.setPixelRatio(getRatio());
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     const wasTall = isTall;
@@ -419,7 +426,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     if (!goal || guideTime < 0) return;
     const step = getHandStep(guideTime, lessons);
     seen.copy(goal.place).project(camera);
-    const start = { x: width * 0.63 + step.pull * pullWidth(), y: height * 0.52 };
+    const start = { x: width * (isTall && level.company ? 0.5 : 0.63) + step.pull * pullWidth(), y: height * 0.52 };
     const end = { x: ((seen.x + 1) / 2) * width, y: ((1 - seen.y) / 2) * height };
     const x = start.x + (end.x - start.x) * step.arrived;
     const y = start.y + (end.y - start.y) * step.arrived;
@@ -432,6 +439,12 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     if (!width || !height || !isVisible) return;
     const passed = lastTime ? Math.min(0.05, (time - lastTime) / 1000) : 0.016;
     lastTime = time;
+    slowFrames = passed > 0.03 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    if (slowFrames > 50 && mostRatio > 1) {
+      mostRatio = mostRatio > 1.5 ? 1.5 : 1;
+      slowFrames = 0;
+      renderer.setPixelRatio(getRatio());
+    }
     if (!isCalm) {
       clock += passed;
       if (!pointedAt) sway += passed;
@@ -453,7 +466,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     camera.setViewOffset(width, height, asideX.value * width, asideY.value * height, width, height);
     camera.updateMatrixWorld();
 
-    const pixel = (height * Math.min(2, window.devicePixelRatio)) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    const pixel = (height * getRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
     const tell = (shape: Shape, strength: number, lift = 0) => {
       const { uniforms } = shape.material;
       uniforms.time.value = clock;
@@ -476,7 +489,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       shape.material.uniforms.gather.value = node.gather.value;
       shape.material.uniforms.opened.value = opened;
       shape.material.uniforms.pulse.value = isAtLine ? getPulse(node) : 1;
-      shape.material.uniforms.size.value = node.size * MARK * (1 + opened * 0.9) * (isPointed ? 1.4 : 1);
+      shape.material.uniforms.size.value = node.size * MARK * (1 - opened * 0.45) * (isPointed ? 1.4 : 1);
       shape.rotation.y = clock * (node.id === "face2face" ? 0 : 0.16);
       placeLabel(node, isAtLine && !isLeaving);
       for (const one of projects) {
@@ -491,7 +504,9 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       }
     }
     tell(path, pathStrength * (colours.isDark ? 0.5 : 0.8), 0.55);
-    if (dust) tell(dust, 0.5);
+    if (dust) tell(dust, 0.7);
+    // Behind the text about a project the sky is calmer.
+    sky?.update(clock, camera, getRatio(), level.project ? 0.75 : 1);
     for (const { group, strength } of words) {
       group.visible = strength.value > 0.01;
       group.rotation.y = clock * 0.07;
@@ -674,6 +689,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       for (const { shape, projects } of companies) [shape, ...projects.map((node) => node.shape)].forEach(remove);
       if (path) remove(path);
       if (dust) remove(dust);
+      sky?.dispose();
       renderer.dispose();
     },
   };
