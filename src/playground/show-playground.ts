@@ -5,8 +5,8 @@ import { createGlow } from "./glow";
 import { createGlyphs } from "./glyphs";
 import { goals } from "./goals";
 import { groundAt, heightAt, LAMP_HEIGHT, type DescentSettings, type Point } from "./landscape";
-import { createRibbon, createTones, pickTone, placePiece, tileRibbon } from "./ribbon";
 import { toStage, type Box as Frame } from "./stage";
+import { createTones, pickTone } from "./tones";
 import { createNetwork, run, shareRight, train, type TrainingSettings } from "./network";
 
 export type View = "landscape" | "network";
@@ -20,6 +20,7 @@ const TILE = 11;
 /** How many of its latest steps a dot leaves behind it. */
 const TRAIL = 24;
 const RIPPLE_TIME = 1900;
+const PIECES = 2090;
 /** How often the numbers in the network change, and how long one round of work may take. */
 const NUMBERS_TIME = 90;
 const WORK_TIME = 4;
@@ -34,7 +35,7 @@ type Mark = {
   y: number;
   height: number;
   shade: number;
-  /** How much of the light from the ribbon reaches it, from 0 to 1. */
+  /** How much of the light from the sun reaches it, from 0 to 1. */
   lit: number;
   /** A random number from 0 to 1, so that the marks don't all move at the same time. */
   noise: number;
@@ -59,16 +60,17 @@ export function showPlayground(
 
   let clock = 0;
   const glow = createGlow();
-  /** How strongly the ribbon shines in this frame. */
+  /** How strongly the sun shines in this frame. */
   let shine = 0.5;
   /** Where the visitor's hand is on the canvas. */
   let hand: Point | null = null;
-  /** When the latest dots reached the goal. Each one sends a red line over the ground. */
+  /** When the latest dots reached the goal. Each one sends a ring of light over the ground. */
   let ripples: number[] = [];
   const descent = createDescent(settings.descent, () => {
     if (!ripples.length || clock - ripples[ripples.length - 1] > 1100) {
       ripples.push(clock);
       glow.flash(clock, 0.35);
+      cosmos?.erupt();
     }
   });
   let network = createNetwork(settings.training.neurons);
@@ -87,8 +89,12 @@ export function showPlayground(
   let turn = 0.5;
   const dot = createBall("#ffffff", "#f1fff7", "#8fe0b4");
   const dotGlow = createGlowBall("#a9ffd0");
-  const ribbon = createRibbon();
-  let tones: string[] = [];
+  /** Pieces of the sun, spread over a round disc. In a change they become the goal of the network. */
+  const pieces = Array.from({ length: PIECES }, (_, i) => {
+    const [far, angle] = [Math.sqrt((i + 0.5) / PIECES), i * 2.39996];
+    return { x: far * Math.cos(angle), y: far * Math.sin(angle), noise: Math.random() };
+  });
+  let sunToGoal: string[] = [];
   let litNear: string[] = [];
   let litFar: string[] = [];
   let isPaused = false;
@@ -197,58 +203,51 @@ export function showPlayground(
     }
   }
 
-  /**
-   * The red ribbon floats above the lowest place. During a change its pieces fly down and become
-   * the picture that the network should learn.
-   */
-  function drawRibbon(boxes: ReturnType<typeof placeBoxes> | null) {
-    const middle = onGround(descent.lowest, LAMP_HEIGHT + 0.03 * Math.sin(clock / 900));
-    const radius = Math.min(height * 0.18, width * 0.19);
-    const surface = Math.max(0, 1 - progress * 7);
+  /** The sun floats above the lowest place. */
+  function placeSun() {
+    const { x, y } = onGround(descent.lowest, LAMP_HEIGHT);
+    return { x, y, radius: Math.min(height * 0.19, width * 0.17), strength: Math.max(0, 1 - progress * 6) };
+  }
 
-    if (surface > 0) {
-      drawHalo(middle.x, middle.y, radius * (2.5 + 0.5 * shine), shine * surface);
-      for (const { corners, light, around } of tileRibbon(clock, turn)) {
-        // When a dot arrives, a wave of light runs once around the ribbon.
-        const wave = ripples.reduce((sum, start) => {
-          const share = (clock - start) / RIPPLE_TIME;
-          // The shortest way around, so that the wave has no seam where the ribbon starts.
-          const distance = Math.abs(((share * 2 * Math.PI - around + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-          return sum + 0.16 * Math.sin(share * Math.PI) * Math.exp(-distance * distance * 5);
-        }, 0);
-        brush.globalAlpha = surface;
-        // The part that is closest to the visitor's hand shines the most.
-        const [x1, y1] = [middle.x + corners[0].x * radius, middle.y + corners[0].y * radius];
-        const touch = hand ? Math.exp(-(((hand.x - x1) ** 2 + (hand.y - y1) ** 2) / (radius * 0.75) ** 2)) : 0;
-        brush.fillStyle = pickTone(tones, light * 0.92 - 0.2 + 0.12 * shine + wave + 0.12 * touch);
-        brush.strokeStyle = brush.fillStyle;
-        brush.lineWidth = 0.8;
-        brush.beginPath();
-        for (const { x, y } of corners) brush.lineTo(middle.x + x * radius, middle.y + y * radius);
-        brush.closePath();
-        brush.fill();
-        // A thin line in the same colour closes the gap to the next piece.
-        brush.stroke();
-      }
+  /** The universe draws a much better sun behind this picture. This one is for browsers without 3D. */
+  function drawSun() {
+    const { x, y, radius, strength } = placeSun();
+    if (!strength) return;
+    if (cosmos) {
+      // The sun covers the dots behind it, so we cut a hole here to see it.
+      brush.globalCompositeOperation = "destination-out";
+      brush.globalAlpha = strength;
+      brush.beginPath();
+      brush.arc(x, y, radius, 0, 7);
+      brush.fill();
+      brush.globalCompositeOperation = "source-over";
+    } else {
+      const reach = radius * (2.2 + 0.5 * shine);
+      const light = brush.createRadialGradient(x, y, 0, x, y, reach);
+      const edge = radius / reach;
+      const stops = [[0, colours.sunHot], [edge * 0.6, colours.sunBright], [edge * 0.97, colours.sun], [edge, `${colours.sun}80`], [edge * 1.35, `${colours.sun}30`], [1, `${colours.sun}00`]] as const;
+      for (const [place, colour] of stops) light.addColorStop(place, colour);
+      brush.globalAlpha = strength;
+      brush.fillStyle = light;
+      brush.fillRect(x - reach, y - reach, reach * 2, reach * 2);
     }
+    brush.globalAlpha = 1;
+  }
 
-    if (boxes) {
-      const cells = findGoalCells(boxes.out);
-      brush.fillStyle = colours.goalBright;
-      brush.globalAlpha = 1 - surface;
-      for (const piece of ribbon) {
-        const { x, y, near } = placePiece(piece, clock, turn);
-        const late = Math.min(1, Math.max(0, progress * 1.7 - piece.noise * 0.55));
-        const share = late * late * (3 - 2 * late);
-        const cell = cells[Math.floor(piece.noise * 9973) % cells.length];
-        const swing = Math.sin(share * Math.PI) * radius * (piece.noise - 0.5) * 2.4;
-        const [fromX, fromY] = [middle.x + x * radius, middle.y + y * radius];
-        const from = radius * (0.04 + 0.015 * near);
-        const size = from + (cell.size - from) * share;
-        const nowX = fromX + (cell.x - fromX) * share + swing;
-        const nowY = fromY + (cell.y - fromY) * share + swing * piece.across;
-        brush.fillRect(nowX - size / 2, nowY - size / 2, size, size);
-      }
+  /** During a change, pieces of the sun fly down, turn red, and become the picture that the network should learn. */
+  function drawPieces(out: Box) {
+    const sun = placeSun();
+    const cells = findGoalCells(out);
+    brush.globalAlpha = Math.min(1, progress * 6);
+    for (const { x, y, noise } of pieces) {
+      const late = Math.min(1, Math.max(0, progress * 1.7 - noise * 0.55));
+      const share = late * late * (3 - 2 * late);
+      const cell = cells[Math.floor(noise * 9973) % cells.length];
+      const swing = Math.sin(share * Math.PI) * sun.radius * (noise - 0.5) * 2.4;
+      const [fromX, fromY] = [sun.x + x * sun.radius, sun.y + y * sun.radius];
+      const size = sun.radius * 0.042 * (1 - share) + cell.size * share;
+      brush.fillStyle = pickTone(sunToGoal, share);
+      brush.fillRect(fromX + (cell.x - fromX) * share + swing - size / 2, fromY + (cell.y - fromY) * share + swing * x - size / 2, size, size);
     }
     brush.globalAlpha = 1;
   }
@@ -266,7 +265,7 @@ export function showPlayground(
     brush.globalAlpha = 1;
   }
 
-  /** How close the visitor's hand is to the ribbon, from 0 to 1. */
+  /** How close the visitor's hand is to the sun, from 0 to 1. */
   function findCloseness(): number {
     if (!hand) return 0;
     const middle = onGround(descent.lowest, LAMP_HEIGHT);
@@ -274,7 +273,7 @@ export function showPlayground(
     return Math.exp(-(((hand.x - middle.x) ** 2 + (hand.y - middle.y) ** 2) / reach ** 2));
   }
 
-  /** Fine red lines that follow the ground around the lowest place. */
+  /** Fine lines of light that follow the ground around the lowest place. */
   function drawGoalLines(strength: number) {
     const { lowest } = descent;
     const drawLine = (distance: number, visible: number, thickness: number) => {
@@ -292,7 +291,7 @@ export function showPlayground(
       brush.stroke();
     };
     const thin = Math.max(1.2, height / 420);
-    brush.strokeStyle = colours.goal;
+    brush.strokeStyle = colours.sunBright;
     drawLine(0.05, 1, thin * 1.6);
     drawLine(0.12, 0.9, thin);
     for (const start of ripples) {
@@ -453,7 +452,7 @@ export function showPlayground(
 
   // ---- Both together ----
 
-  type Colours = Record<"block" | "far" | "goal" | "goalDark" | "goalBright" | "goalHot" | "letter" | "bright" | "ground" | "sans", string>;
+  type Colours = Record<"block" | "far" | "goal" | "goalBright" | "goalHot" | "sun" | "sunBright" | "sunHot" | "letter" | "bright" | "ground" | "sans", string>;
 
   function readColours(): Colours {
     const style = getComputedStyle(canvas);
@@ -461,9 +460,11 @@ export function showPlayground(
       block: style.getPropertyValue("--picture-letter"),
       far: style.getPropertyValue("--picture-far"),
       goal: style.getPropertyValue("--picture-goal"),
-      goalDark: style.getPropertyValue("--picture-goal-dark"),
       goalBright: style.getPropertyValue("--picture-goal-bright"),
       goalHot: style.getPropertyValue("--picture-goal-hot"),
+      sun: style.getPropertyValue("--picture-sun").trim(),
+      sunBright: style.getPropertyValue("--picture-sun-bright").trim(),
+      sunHot: style.getPropertyValue("--picture-sun-hot").trim(),
       letter: style.getPropertyValue("--picture-letter"),
       bright: style.getPropertyValue("--picture-bright"),
       ground: style.getPropertyValue("--picture-ground"),
@@ -484,9 +485,9 @@ export function showPlayground(
     numbers.getContext("2d")!.scale(sharpness, sharpness);
     numbersTime = -Infinity;
     colours = readColours();
-    tones = createTones([colours.goalDark, colours.goal, colours.goalBright, colours.goalHot]);
-    litNear = createTones([colours.block, colours.goal, colours.goalBright], 60);
-    litFar = createTones([colours.far, colours.goal, colours.goalBright], 60);
+    sunToGoal = createTones([colours.sunHot, colours.sun, colours.goalBright], 60);
+    litNear = createTones([colours.block, colours.sun, colours.sunBright], 60);
+    litFar = createTones([colours.far, colours.sun, colours.sunBright], 60);
     const mono = getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace";
     stamp = createGlyphs(mono, colours.letter, colours.bright, sharpness);
   }
@@ -581,7 +582,7 @@ export function showPlayground(
 
     ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
     const waves = ripples.map((start) => (clock - start) / RIPPLE_TIME);
-    cosmos?.draw({ clock, progress, turn, shine, waves });
+    cosmos?.draw({ clock, progress, turn, shine, waves, sun: placeSun() });
 
     brush.clearRect(0, 0, width, height);
     const boxes = progress > 0 ? placeBoxes() : null;
@@ -599,7 +600,8 @@ export function showPlayground(
     if (progress < 0.25) drawGoalLines(1 - progress * 4);
     if (boxes) drawGoal(boxes.out, colours, Math.max(0, progress * 5 - 4));
     if (progress < 0.4) drawRunners(colours, 1 - progress * 2.5);
-    if (progress < 1) drawRibbon(boxes);
+    if (progress < 1) drawSun();
+    if (boxes && progress < 1) drawPieces(boxes.out);
 
     if (time - lastNews > 400 || isCalm) {
       lastNews = time;
@@ -655,8 +657,12 @@ export function showPlayground(
     if (event.pointerType !== "mouse") hand = null;
     if (pressed && !pressed.hasMoved && event.target === canvas && progress === 0) {
       const box = canvas.getBoundingClientRect();
+      const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+      const sun = placeSun();
       glow.flash(clock, 1);
-      descent.dropAt(toMap(event.clientX - box.left, event.clientY - box.top));
+      // A click on the sun makes it erupt on that side. Anywhere else, it drops a dot.
+      if (Math.hypot(x - sun.x, y - sun.y) < sun.radius * 1.1) cosmos?.erupt(Math.atan2(sun.y - y, x - sun.x), 1.25);
+      else descent.dropAt(toMap(x, y));
       finishIfCalm();
       requestDraw();
     }

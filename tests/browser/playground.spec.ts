@@ -49,6 +49,13 @@ test("the universe opens behind both pages", async ({ page }) => {
   await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
 });
 
+test("the real sky is described on the front page and on the career page", async ({ page }) => {
+  for (const address of ["/", "/experience"]) {
+    await page.goto(address);
+    await expect(page.getByText(/sunlight needs 8 min \d+ s to reach us\. The moon is a .+, \d+% lit/)).toBeVisible();
+  }
+});
+
 test("without 3D, the front page still works", async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;

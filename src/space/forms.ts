@@ -129,7 +129,7 @@ const makers = {
       });
     }).flat(),
 
-  /** A band that goes around and comes back, like the ribbon on the front page. */
+  /** A band that goes around and comes back. */
   loop: () =>
     times(260 * 11, (i): Mark => {
       const around = (Math.floor(i / 11) / 260) * TURN;

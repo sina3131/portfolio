@@ -11,7 +11,7 @@ function countBlinks(light: (time: number) => number, from: number, to: number) 
   return blinks;
 }
 
-describe("the light of the ribbon", () => {
+describe("the light of the sun", () => {
   test("starts dark, blinks and stays on", () => {
     expect(startLight(0)).toBeLessThan(0.05);
     expect(startLight(450)).toBeGreaterThan(startLight(700) + 0.3);

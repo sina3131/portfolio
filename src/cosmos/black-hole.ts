@@ -1,6 +1,6 @@
 import { FloatType, HalfFloatType, type Texture, type WebGLRenderer } from "three";
 import { NOISE, paintOnce } from "@/space/paint";
-import { createSheet } from "./sheet";
+import { createSheet } from "@/space/sheet";
 
 /** Lengths are in sizes of the hole itself. The sheet reaches this far from the middle. */
 export const REACH = 13;

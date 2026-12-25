@@ -10,6 +10,7 @@ import {
   Vector3,
   type WebGLRenderer,
 } from "three";
+import { createMoon } from "./moon";
 import { NOISE } from "./paint";
 import { createClouds, createStarPainter, createStars, FAR, type Star } from "./stars";
 
@@ -102,6 +103,11 @@ function createBall({ radius, land, light }: Planet, ground: string) {
   return ball;
 }
 
+/** Where the moon is on the sky, and how big: for a wide screen, and for a phone. */
+const MOON = {
+  wide: { at: onSky(-0.38, -0.44, -1, 46), radius: 2.9 },
+  tall: { at: onSky(-0.115, 0.05, -1, 46), radius: 1.5 },
+};
 const TRAIL = 44;
 
 /** The universe around everything on the dark side: stars, clouds, galaxies, planets and shooting stars. */
@@ -145,6 +151,10 @@ export function createSky(renderer: WebGLRenderer, ground: string) {
     return stand;
   });
 
+  const moon = createMoon(renderer, -5);
+  let moonSize = MOON.wide.radius;
+  group.add(moon.sheet);
+
   // One shooting star, that is used again and again.
   const trail = toPoints(
     Array.from({ length: TRAIL }, (_, i) => ({ place: new Vector3(), size: 5.5 * (1 - i / TRAIL) + 1, tint: new Color("#e9fff4").multiplyScalar((1 - i / TRAIL) ** 1.6) })),
@@ -186,14 +196,22 @@ export function createSky(renderer: WebGLRenderer, ground: string) {
     fit(isTall: boolean) {
       stands.forEach((stand, i) => (stand.visible = isTall === (i === stands.length - 1)));
       galaxies[1].visible = !isTall;
+      const { at, radius } = isTall ? MOON.tall : MOON.wide;
+      moon.sheet.position.copy(at);
+      moon.sheet.scale.setScalar(radius * 1.5);
+      moonSize = radius;
     },
     /** Call it once for every frame. The sky comes along with the camera, because it is so far away. */
-    update(time: number, camera: PerspectiveCamera, ratio: number, strength: number) {
+    update(time: number, camera: PerspectiveCamera, ratio: number, strength: number, pixel: number) {
       uniforms.time.value = time;
       uniforms.ratio.value = ratio;
       uniforms.strength.value = strength;
       group.position.copy(camera.position).multiplyScalar(0.92);
       galaxies.forEach((galaxy, i) => (galaxy.rotation.y = time * (i % 2 ? -0.02 : 0.025)));
+      moon.sheet.quaternion.copy(camera.quaternion);
+      // "pixel" is how many pixels a length of 1 is, at a distance of 1.
+      moon.update(time, (moonSize * pixel) / 46);
+      moon.sheet.visible = moon.isReady();
       fly(time, camera);
     },
     dispose() {
@@ -204,6 +222,7 @@ export function createSky(renderer: WebGLRenderer, ground: string) {
         }
       });
       clouds.dispose();
+      moon.dispose();
     },
   };
 }

@@ -6,8 +6,8 @@ export const door = {
   /** The full stop is not here, because the page paints it red. */
   opening: "Small steps, in the right direction",
   who: "I’m Alisina, a forward deployed engineer. I find out what the problem really is, then build what solves it.",
-  toShortVersion: "Show me the surface",
-  toStory: "Take me underneath",
+  toShortVersion: "My experience and CV",
+  toStory: "Watch me solve a problem",
   views: { landscape: "Gradient descent", network: "Neural network" },
   viewsLabel: "What to play with",
   startOver: "Start over",
@@ -16,7 +16,7 @@ export const door = {
 };
 
 export const landscape = {
-  text: "The dots are looking for the lowest valley, below the red ribbon. They can’t see it. They only feel the slope under their feet, and AI learns the same way.",
+  text: "The dots are looking for the lowest valley, right below the sun. They can’t see it. They only feel the slope under their feet, and AI learns the same way.",
   step: "Step size",
   momentum: "Momentum",
   hills: "Hills",

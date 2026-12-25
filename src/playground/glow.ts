@@ -26,7 +26,7 @@ export function beat(clock: number): number {
   return bump(time, 700, 230) + 0.6 * bump(time, 1300, 300);
 }
 
-/** How strongly the ribbon shines right now. It gets stronger when the visitor comes closer. */
+/** How strongly the sun shines right now. It gets stronger when the visitor comes closer. */
 export function createGlow() {
   let closeness = 0;
   let flashes: Flash[] = [];

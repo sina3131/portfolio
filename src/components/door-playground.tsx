@@ -42,7 +42,7 @@ export function DoorPlayground() {
         if (isGone) return;
         const style = getComputedStyle(backdrop);
         const colour = (name: string) => style.getPropertyValue(name).trim();
-        playground.addCosmos(showCosmos(backdrop, { ground: colour("--picture-ground"), hot: colour("--picture-goal-hot") }));
+        playground.addCosmos(showCosmos(backdrop, { ground: colour("--picture-ground"), hot: colour("--picture-sun-bright") }));
         setHasCosmos(true);
       })
       // Some browsers have no 3D. Then the playground draws a simpler landscape.

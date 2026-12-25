@@ -5,7 +5,7 @@ const side = "[data-side]";
 
 test("a visitor can walk through the whole story", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Take me underneath" }).click();
+  await page.getByRole("link", { name: "Watch me solve a problem" }).click();
 
   for (let scene = 1; scene <= 6; scene++) {
     await expect(page).toHaveURL(`/scene/${scene}`);
@@ -31,7 +31,7 @@ test("the picture stays during a flip, and the back button works", async ({ page
 
 test("a recruiter finds the career line with one click", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Show me the surface" }).click();
+  await page.getByRole("link", { name: "My experience and CV" }).click();
   await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Alisina Faramarzi/ })).toBeVisible();
 

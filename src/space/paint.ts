@@ -28,7 +28,17 @@ type Picture = { width: number; height: number; fragmentShader: string; uniforms
  * Paints a picture once on the graphics card, and keeps it. Painting it again for every frame
  * would make phones slow. The shader gets "spot": its place in the picture, from 0 to 1.
  */
-export function paintOnce(renderer: WebGLRenderer, { width, height, fragmentShader, uniforms = {}, options }: Picture) {
+export function paintOnce(renderer: WebGLRenderer, picture: Picture) {
+  const { target, paintPart } = paintInParts(renderer, picture, 1);
+  paintPart();
+  return target;
+}
+
+/**
+ * The same for a picture that takes long: every call of paintPart() paints one strip of it, so that
+ * the page never stands still. It returns true when the picture is finished.
+ */
+export function paintInParts(renderer: WebGLRenderer, { width, height, fragmentShader, uniforms = {}, options }: Picture, parts: number) {
   const target = new WebGLRenderTarget(width, height, { depthBuffer: false, magFilter: LinearFilter, minFilter: LinearFilter, wrapS: RepeatWrapping, ...options });
   const paint = new ShaderMaterial({
     vertexShader: "varying vec2 spot; void main() { spot = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
@@ -38,10 +48,22 @@ export function paintOnce(renderer: WebGLRenderer, { width, height, fragmentShad
   const sheet = new Mesh(new PlaneGeometry(2, 2), paint);
   const scene = new Scene();
   scene.add(sheet);
-  renderer.setRenderTarget(target);
-  renderer.render(scene, new OrthographicCamera());
-  renderer.setRenderTarget(null);
-  sheet.geometry.dispose();
-  paint.dispose();
-  return target;
+  const camera = new OrthographicCamera();
+  let done = 0;
+  target.scissorTest = true;
+  return {
+    target,
+    paintPart() {
+      if (done === parts) return true;
+      target.scissor.set(0, Math.floor((done * height) / parts), width, Math.ceil(height / parts));
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      done++;
+      if (done < parts) return false;
+      sheet.geometry.dispose();
+      paint.dispose();
+      return true;
+    },
+  };
 }
