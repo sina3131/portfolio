@@ -43,7 +43,9 @@
   --picture-letter: #7fe0a0;
   --picture-bright: #d9ffe4;
   --picture-far: #4b6457;
-  --picture-goal: #ff2a17;
+  --picture-goal: #ff2413;
+  --picture-goal-dark: #860a02;
+  --picture-goal-bright: #ff6350;
   --picture-edge: #f3fff7;
 }
 

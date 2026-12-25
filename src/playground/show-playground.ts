@@ -3,6 +3,7 @@ import { createDescent, FALL_TIME, placeOf, strengthOf, type DescentNews } from 
 import { createGlyphs } from "./glyphs";
 import { goals } from "./goals";
 import { heightAt, slopeAt, type DescentSettings, type Point } from "./landscape";
+import { createRibbon, createTones, placePiece, sliceRibbon } from "./ribbon";
 import { createNetwork, run, shareRight, train, type TrainingSettings } from "./network";
 
 export type View = "landscape" | "network";
@@ -17,7 +18,7 @@ const PITCH = 0.88;
 /** How much higher the hills look than they are. */
 const RISE = 0.68;
 /** How many of its latest steps a dot leaves behind it. */
-const TRAIL = 46;
+const TRAIL = 24;
 const RIPPLE_TIME = 1900;
 /** How often the numbers in the network change, and how long one round of work may take. */
 const NUMBERS_TIME = 90;
@@ -51,7 +52,7 @@ export function showPlayground(
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let clock = 0;
-  /** When the latest dots reached the goal. Each one sends a red ring over the ground. */
+  /** When the latest dots reached the goal. Each one sends a red line over the ground. */
   let ripples: number[] = [];
   const descent = createDescent(settings.descent, () => {
     if (!ripples.length || clock - ripples[ripples.length - 1] > 1100) ripples.push(clock);
@@ -71,7 +72,8 @@ export function showPlayground(
   let lastNews = 0;
   let turn = 0.5;
   const dot = createBall("#ffffff", "#f2f6f3", "#8ea398");
-  const goalBall = createBall("#ffc2b8", "#ff2a17", "#b30c00");
+  const ribbon = createRibbon();
+  let tones: string[] = [];
   let isPaused = false;
   let isVisible = true;
 
@@ -145,9 +147,13 @@ export function showPlayground(
         ? trail.length
         : Math.round(TRAIL * Math.max(0, 1 - runner.rested / 700));
       const end = trail.length - (runner.isDone ? 0 : 2);
-      const places = trail.slice(Math.max(0, end - length), Math.max(0, end)).map((at) => onGround(at));
-      places.push(onGround(placeOf(runner)));
-      const visible = strengthOf(runner) * strength;
+      const steps = trail.slice(Math.max(0, end - length), Math.max(0, end));
+      const now = placeOf(runner);
+      const places = [...steps, now].map((at) => onGround(at));
+      // A dot that only circles in a valley gets a weak trail, so that the trails don't tangle.
+      const start = steps[0] ?? now;
+      const isGoing = Math.min(1, Math.hypot(now.x - start.x, now.y - start.y) / 0.3) ** 2;
+      const visible = strengthOf(runner) * strength * isGoing;
       // The trail gets thinner and weaker backwards. A light line below keeps it clear of the blocks.
       drawTrail(places, radius * 1.05, style.edge, 0.9 * visible);
       drawTrail(places, radius * 0.5, style.block, visible);
@@ -200,27 +206,86 @@ export function showPlayground(
     brush.fill();
   }
 
-  /** The red ball floats above the lowest place. During a change it flies to the goal picture. */
-  function drawGoalBall(boxes: ReturnType<typeof placeBoxes> | null) {
-    const way = Math.min(1, progress * 1.35);
-    const share = way * way * (3 - 2 * way);
-    const ground = onGround(descent.lowest);
-    const above = onGround(descent.lowest, 0.62 + 0.035 * Math.sin(clock / 620));
-    const goalBox = boxes && placeGoal(boxes.out);
-    const x = above.x + ((goalBox ? goalBox.x + goalBox.size / 2 : above.x) - above.x) * share;
-    const y = above.y + ((goalBox ? goalBox.y + goalBox.size / 2 : above.y) - above.y) * share;
-    const size = Math.max(11, height / 24) * (1 - 0.55 * share);
-    const visible = Math.min(1, (1 - progress) * 5);
+  /**
+   * The red ribbon floats above the lowest place. During a change its pieces fly down and become
+   * the picture that the network should learn.
+   */
+  function drawRibbon(boxes: ReturnType<typeof placeBoxes> | null) {
+    const middle = onGround(descent.lowest, 1.22 + 0.03 * Math.sin(clock / 900));
+    const radius = Math.min(height * 0.18, width * 0.19);
+    const surface = Math.max(0, 1 - progress * 7);
 
-    brush.globalAlpha = Math.max(0, 1 - progress * 4);
+    if (surface > 0) {
+      for (const { corners, light, around } of sliceRibbon(clock, turn)) {
+        // When a dot arrives, a wave of light runs once around the ribbon.
+        const wave = ripples.reduce((sum, start) => {
+          const share = (clock - start) / RIPPLE_TIME;
+          // The shortest way around, so that the wave has no seam where the ribbon starts.
+          const distance = Math.abs(((share * 2 * Math.PI - around + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+          return sum + 0.5 * Math.sin(share * Math.PI) * Math.exp(-distance * distance * 5);
+        }, 0);
+        brush.globalAlpha = surface;
+        brush.fillStyle = tones[Math.round(Math.min(1, light * 0.92 + wave) * (tones.length - 1))];
+        brush.strokeStyle = brush.fillStyle;
+        brush.lineWidth = 0.8;
+        brush.beginPath();
+        for (const { x, y } of corners) brush.lineTo(middle.x + x * radius, middle.y + y * radius);
+        brush.closePath();
+        brush.fill();
+        // A thin line in the same colour closes the gap to the next slice.
+        brush.stroke();
+      }
+    }
+
+    if (boxes) {
+      const cells = findGoalCells(boxes.out);
+      brush.fillStyle = colours.goal;
+      brush.globalAlpha = 1 - surface;
+      for (const piece of ribbon) {
+        const { x, y, near } = placePiece(piece, clock, turn);
+        const late = Math.min(1, Math.max(0, progress * 1.7 - piece.noise * 0.55));
+        const share = late * late * (3 - 2 * late);
+        const cell = cells[Math.floor(piece.noise * 9973) % cells.length];
+        const swing = Math.sin(share * Math.PI) * radius * (piece.noise - 0.5) * 2.4;
+        const [fromX, fromY] = [middle.x + x * radius, middle.y + y * radius];
+        const from = radius * (0.04 + 0.015 * near);
+        const size = from + (cell.size - from) * share;
+        const nowX = fromX + (cell.x - fromX) * share + swing;
+        const nowY = fromY + (cell.y - fromY) * share + swing * piece.across;
+        brush.fillRect(nowX - size / 2, nowY - size / 2, size, size);
+      }
+    }
+    brush.globalAlpha = 1;
+  }
+
+  /** Fine red lines that follow the ground around the lowest place. */
+  function drawGoalLines(strength: number) {
+    const { lowest } = descent;
+    const drawLine = (distance: number, visible: number, thickness: number) => {
+      brush.globalAlpha = visible * strength;
+      brush.lineWidth = thickness;
+      brush.beginPath();
+      for (let i = 0; i <= 96; i++) {
+        const angle = (i / 96) * Math.PI * 2;
+        const at = { x: lowest.x + Math.cos(angle) * distance, y: lowest.y + Math.sin(angle) * distance };
+        // Outside the map there is no ground to draw on.
+        const { x, y } = onGround(at, 0.012);
+        if (i && Math.hypot(at.x, at.y) < 1.2) brush.lineTo(x, y);
+        else brush.moveTo(x, y);
+      }
+      brush.stroke();
+    };
+    const thin = Math.max(1.2, height / 420);
     brush.strokeStyle = colours.goal;
-    brush.lineWidth = Math.max(1.5, height / 320);
-    brush.beginPath();
-    brush.moveTo(ground.x, ground.y);
-    brush.lineTo(above.x, above.y);
-    brush.stroke();
-    brush.globalAlpha = visible;
-    goalBall(brush, x, y, size);
+    drawLine(0.05, 1, thin * 1.6);
+    drawLine(0.12, 0.9, thin);
+    for (const start of ripples) {
+      const share = (clock - start) / RIPPLE_TIME;
+      const far = 0.12 + 0.8 * (1 - (1 - share) ** 2);
+      for (let i = 0; i < 3; i++) {
+        if (far - i * 0.045 > 0.12) drawLine(far - i * 0.045, (1 - share) * (1 - i * 0.3), thin * 1.5);
+      }
+    }
     brush.globalAlpha = 1;
   }
 
@@ -324,19 +389,30 @@ export function showPlayground(
     return { x: out.x - out.size / 2, y: out.y + out.size / 2 + size * 0.16, size };
   }
 
-  /** The goal in red: small as a picture, and as an outline on top of what the network draws. */
-  function drawGoal(out: Box, style: Colours, strength: number) {
+  /** The small squares that make up the goal picture. */
+  function findGoalCells(out: Box): Box[] {
     const side = 26;
     const isFilled = goals[settings.training.picture];
     const { x: left, y: top, size } = placeGoal(out);
-    const cell = size / side;
-    brush.fillStyle = style.goal;
-    brush.globalAlpha = strength;
+    const cells: Box[] = [];
     for (let row = 0; row < side; row++) {
       for (let column = 0; column < side; column++) {
-        const [x, y] = [((column + 0.5) / side) * 2 - 1, ((row + 0.5) / side) * 2 - 1];
-        if (isFilled(x, y)) brush.fillRect(left + column * cell, top + row * cell, cell * 0.86, cell * 0.86);
+        const [x, y] = [(column + 0.5) / side, (row + 0.5) / side];
+        if (!isFilled(x * 2 - 1, y * 2 - 1)) continue;
+        cells.push({ x: left + x * size, y: top + y * size, size: (size / side) * 0.8 });
       }
+    }
+    return cells;
+  }
+
+  /** The goal in red: small as a picture, and as an outline on top of what the network draws. */
+  function drawGoal(out: Box, style: Colours, strength: number) {
+    const isFilled = goals[settings.training.picture];
+    const { x: left, y: top, size } = placeGoal(out);
+    brush.fillStyle = style.goal;
+    brush.globalAlpha = strength;
+    for (const cell of findGoalCells(out)) {
+      brush.fillRect(cell.x - cell.size / 2, cell.y - cell.size / 2, cell.size, cell.size);
     }
     brush.font = `600 ${Math.max(14, size * 0.14)}px ${style.sans}`;
     brush.textBaseline = "middle";
@@ -359,7 +435,7 @@ export function showPlayground(
 
   // ---- Both together ----
 
-  type Colours = Record<"block" | "far" | "edge" | "goal" | "letter" | "bright" | "sans", string>;
+  type Colours = Record<"block" | "far" | "edge" | "goal" | "goalDark" | "goalBright" | "letter" | "bright" | "sans", string>;
 
   function readColours(): Colours {
     const style = getComputedStyle(canvas);
@@ -368,6 +444,8 @@ export function showPlayground(
       far: style.getPropertyValue("--picture-far"),
       edge: style.getPropertyValue("--picture-edge"),
       goal: style.getPropertyValue("--picture-goal"),
+      goalDark: style.getPropertyValue("--picture-goal-dark"),
+      goalBright: style.getPropertyValue("--picture-goal-bright"),
       letter: style.getPropertyValue("--picture-letter"),
       bright: style.getPropertyValue("--picture-bright"),
       sans: style.fontFamily,
@@ -387,6 +465,7 @@ export function showPlayground(
     numbers.getContext("2d")!.scale(sharpness, sharpness);
     numbersTime = -Infinity;
     colours = readColours();
+    tones = createTones(colours.goalDark, colours.goal, colours.goalBright);
     const mono = getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace";
     stamp = createGlyphs(mono, colours.letter, colours.bright, sharpness);
   }
@@ -405,22 +484,12 @@ export function showPlayground(
       return;
     }
     const cell = 2.9 / COLUMNS;
-    const { lowest } = descent;
-    ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
     marks.forEach((mark, i) => {
       const { x, y, zoom } = toScreen(mark.x, mark.y, mark.height);
       const fade = Math.min(1, Math.max(0, (1.4 - Math.hypot(mark.x, mark.y)) * 3.2));
       const size = cell * zoom * Math.sqrt(mark.shade) * fade;
       if (!isMoving) {
-        const distance = Math.hypot(mark.x - lowest.x, mark.y - lowest.y);
-        const isRed =
-          distance < 0.075 ||
-          ripples.some((start) => {
-            const share = (clock - start) / RIPPLE_TIME;
-            const ring = 0.1 + 0.75 * (1 - (1 - share) ** 2);
-            return Math.abs(distance - ring) < 0.034 * (1 - share);
-          });
-        brush.fillStyle = isRed ? colours.goal : mark.height > 0.22 ? colours.far : colours.block;
+        brush.fillStyle = mark.height > 0.22 ? colours.far : colours.block;
         brush.fillRect(x - size / 2, y - (size * 1.25) / 2, size, size * 1.25);
         return;
       }
@@ -481,9 +550,11 @@ export function showPlayground(
       drawConnections(boxes, colours, strength);
     }
     drawMarks();
+    ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
+    if (progress < 0.25) drawGoalLines(1 - progress * 4);
     if (boxes) drawGoal(boxes.out, colours, Math.max(0, progress * 5 - 4));
     if (progress < 0.4) drawRunners(colours, 1 - progress * 2.5);
-    if (progress < 1) drawGoalBall(boxes);
+    if (progress < 1) drawRibbon(boxes);
 
     if (time - lastNews > 400 || isCalm) {
       lastNews = time;
