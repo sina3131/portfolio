@@ -1,0 +1,30 @@
+import type { NextConfig } from "next";
+
+/** Rules for the browser: other sites can't show this one in a frame, and it never asks for the camera or the place. */
+const safetyHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
+const nextConfig: NextConfig = {
+  // The Docker image asks for "standalone": only the few files that the site needs to run.
+  output: process.env.BUILD_FOR_DOCKER ? "standalone" : undefined,
+  poweredByHeader: false,
+  headers: async () => [{ source: "/:path*", headers: safetyHeaders }],
+  turbopack: {
+    rules: {
+      // Turns Tailwind's class names into ordinary CSS.
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

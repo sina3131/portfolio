@@ -1,0 +1,101 @@
+import { shortVersion } from "./short-version.ts";
+
+export type Answer = {
+  question: string;
+  answer: string;
+  /** Other words people may use when they ask the same thing. They are not shown. */
+  alsoAsked: string;
+  link?: { href: string; label: string };
+};
+
+export const ask = {
+  title: "Ask about Alisina",
+  description: "Answers about Alisina Faramarzi’s work, background and way of building.",
+  opening: "Ask me something.",
+  label: "Your question",
+  hint: "Or pick one:",
+  noAnswer: "I don’t have that written down, and I won’t guess. Ask Alisina directly?",
+  toLinkedIn: "Ask on LinkedIn",
+  how: "I wrote these answers. The search looks for your words in them, in your own browser. No AI, and nothing you type is sent anywhere.",
+  // These four lines are only shown when the answer service is connected.
+  howWithModel:
+    "I wrote these answers. A small open model on my own Mac reads your question and picks the one that fits. It can’t write anything itself, and I don’t save your question. When the Mac sleeps, a word search in your browser does the job.",
+  looking: "Asking the model on my Mac…",
+  byModel: "Picked by the model on my Mac.",
+  byWords: "My Mac didn’t answer, so your browser searched for your words instead.",
+};
+
+export const answers: Answer[] = [
+  {
+    question: "What does a forward deployed engineer do?",
+    answer:
+      "I work directly with the people who have the problem, find out what it really is, and build and launch the solution with them.",
+    alsoAsked: "FDE role title job meaning engineer explain",
+  },
+  {
+    question: "What do you work with now?",
+    answer:
+      "I am a forward deployed engineer at Eggsplain, a Swedish company building private AI infrastructure.",
+    alsoAsked: "current job today employer company eggsplain position working where",
+  },
+  {
+    question: "What did you do at Substorm?",
+    answer:
+      "I built backend systems and AI services and worked directly with clients. One project matched CVs to requests. It made matching faster and better, and later became part of a larger customer solution.",
+    alsoAsked: "previous earlier before experience CV matching backend clients past job",
+  },
+  {
+    question: "Can you tell me more about those projects?",
+    answer:
+      "Only in general terms. Client work stays with the client. LinkedIn Assist is my own, so there I can show you how it works.",
+    alsoAsked: "client customer project details case confidential portfolio examples",
+    link: { href: "/linkedin-assist", label: "See LinkedIn Assist" },
+  },
+  {
+    question: "What is LinkedIn Assist?",
+    answer:
+      "An assistant that drafts comments and posts in your own voice. It has been tested in beta and worked. It is not live yet, and I am still building it.",
+    alsoAsked: "side project own product extension beta launch",
+    link: { href: "/linkedin-assist", label: "See how it works" },
+  },
+  {
+    question: "Can AI run without sending our data away?",
+    answer:
+      "Yes. An open model can run on your own server. It takes more work to run, and the answers need testing. Scene 3 shows the choice.",
+    alsoAsked: "private privacy on-premise local gdpr secure security cloud server llm documents",
+    link: { href: "/scene/3", label: "Go to scene 3" },
+  },
+  {
+    question: "Which technologies do you use?",
+    answer: shortVersion.tools,
+    alsoAsked: "stack tools skills languages programming code framework rag database javascript know",
+  },
+  {
+    question: "Why economics and sales?",
+    answer:
+      "They taught me to ask what something is worth before I build it, and to listen before I answer.",
+    alsoAsked: "education degree university school study studied background business customers selling",
+  },
+  {
+    question: "Could we work together?",
+    answer: "Let’s talk about it. Write to me on LinkedIn and tell me what you have in mind.",
+    alsoAsked: "hire hiring contact meeting interview available recruit help email call reach",
+    link: {
+      href: "https://www.linkedin.com/in/alisina-faramarzi-057ba4210/",
+      label: "Write on LinkedIn",
+    },
+  },
+  {
+    question: "How is this website built?",
+    answer:
+      "With Next.js and TypeScript. The pages are ready before you visit, and the demos run in your own browser. Every change is tested on a computer screen and a phone screen before it goes live.",
+    alsoAsked: "site page portfolio source github repository made architecture tests",
+    link: { href: "https://github.com/sina3131/portfolio", label: "Read the code" },
+  },
+  {
+    question: "Can I see your CV?",
+    answer: "Yes. It is at the end of the short version, as a PDF.",
+    alsoAsked: "resume résumé curriculum vitae download pdf career",
+    link: { href: "/short", label: "Go to the short version" },
+  },
+];

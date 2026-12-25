@@ -1,0 +1,15 @@
+[project]
+name = "answer-service"
+version = "0.1.0"
+description = "Finds the written answer that fits a visitor's question, with an open model on your own computer."
+requires-python = ">=3.13"
+dependencies = ["fastapi", "httpx", "uvicorn"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100

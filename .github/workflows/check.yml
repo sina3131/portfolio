@@ -1,0 +1,62 @@
+name: Check
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:browser
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t underneath .
+      - run: docker run -d -p 3000:3000 --name underneath underneath
+      - name: The container shows a page
+        run: curl --fail --silent --retry 10 --retry-all-errors --retry-delay 1 http://localhost:3000/scene/4 | grep "Contract N-204" > /dev/null
+      - name: The container has the CV
+        run: curl --fail --silent --output /dev/null http://localhost:3000/Alisina-Faramarzi-CV.pdf
+      - name: The container can resize the photo without errors
+        run: |
+          photo=$(curl --silent http://localhost:3000/short | grep -o '/_next/image?url=[^" ]*' | head -1 | sed 's/&amp;/\&/g')
+          curl --fail --silent --output /dev/null "http://localhost:3000$photo"
+          ! docker logs underneath 2>&1 | grep -i error
+
+  answer-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: answer-service
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest
+      - run: docker build .

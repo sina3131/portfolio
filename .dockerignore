@@ -1,0 +1,8 @@
+.git
+.next
+node_modules
+**/node_modules
+tests
+test-results
+playwright-report
+answer-service
