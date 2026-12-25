@@ -13,6 +13,9 @@ const ROWS = 58;
 const CHANGE_TIME = 1500;
 const TILE = 11;
 const PITCH = 0.92;
+/** How often the numbers in the network change, and how long one round of work may take. */
+const NUMBERS_TIME = 90;
+const WORK_TIME = 4;
 const LONGEST_TRAINING = 6000;
 
 /** One small mark. In the landscape it is a block of ground, in the network it is a number. */
@@ -45,6 +48,9 @@ export function showPlayground(
   let network = createNetwork(settings.training.neurons);
   const marks = createMarks();
   let seats: Seat[] = [];
+  /** All numbers of the network on a hidden canvas. Copying it is much quicker than drawing them. */
+  const numbers = document.createElement("canvas");
+  let numbersTime = -Infinity;
 
   let width = 0;
   let height = 0;
@@ -301,16 +307,26 @@ export function showPlayground(
     canvas.width = width * sharpness;
     canvas.height = height * sharpness;
     brush.scale(sharpness, sharpness);
+    numbers.width = canvas.width;
+    numbers.height = canvas.height;
+    numbers.getContext("2d")!.scale(sharpness, sharpness);
+    numbersTime = -Infinity;
     colours = readColours();
     const mono = getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace";
     stamp = createGlyphs(mono, colours.letter, colours.bright, sharpness);
+  }
+
+  function writeNumbers() {
+    const pen = numbers.getContext("2d")!;
+    pen.clearRect(0, 0, width, height);
+    for (const { x, y, size, light } of seats) stamp(pen, light, x, y, size);
   }
 
   function drawMarks() {
     const isMoving = progress > 0 && progress < 1;
     brush.fillStyle = colours.block;
     if (progress === 1) {
-      for (const { x, y, size, light } of seats) stamp(brush, light, x, y, size);
+      brush.drawImage(numbers, 0, 0, width, height);
       return;
     }
     const cell = 2.9 / COLUMNS;
@@ -341,7 +357,9 @@ export function showPlayground(
     // The first rounds go slowly, because that is when most happens.
     const speed = network.rounds < 200 ? 0.12 : 0.35;
     const rounds = Math.max(1, Math.round(Math.min(40, milliseconds) * speed));
-    for (let i = 0; i < rounds; i++) train(network, settings.training);
+    // A slow phone does fewer rounds, so that the page still reacts.
+    const end = performance.now() + WORK_TIME;
+    for (let i = 0; i < rounds && performance.now() < end; i++) train(network, settings.training);
   }
 
   function draw(time: number) {
@@ -353,6 +371,7 @@ export function showPlayground(
     if (goal !== null && progress !== goal) {
       const step = passed / CHANGE_TIME;
       progress = goal > progress ? Math.min(goal, progress + step) : Math.max(goal, progress - step);
+      numbersTime = -Infinity;
     }
     if (!isPaused && !isCalm) {
       clock += passed;
@@ -364,7 +383,11 @@ export function showPlayground(
     brush.clearRect(0, 0, width, height);
     if (progress > 0) {
       const boxes = placeBoxes();
-      seatMarks(boxes);
+      if (progress < 1 || isCalm || time - numbersTime > NUMBERS_TIME) {
+        numbersTime = time;
+        seatMarks(boxes);
+        if (progress === 1) writeNumbers();
+      }
       const strength = Math.max(0, progress * 2.5 - 1.5);
       drawConnections(boxes, colours, strength);
       drawGoal(boxes.out, colours, strength);
@@ -372,7 +395,7 @@ export function showPlayground(
     drawMarks();
     if (progress < 0.4) drawWalkers(colours, 1 - progress * 2.5);
 
-    if (time - lastNews > 250 || isCalm) {
+    if (time - lastNews > 400 || isCalm) {
       lastNews = time;
       tell({
         descent: descent.news(),
@@ -391,6 +414,7 @@ export function showPlayground(
 
   /** Without motion we show the end result at once. */
   function finishIfCalm() {
+    numbersTime = -Infinity;
     if (!isCalm) return;
     descent.finish();
     while (network.rounds < 1500) train(network, settings.training);
