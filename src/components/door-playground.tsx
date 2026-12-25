@@ -10,7 +10,7 @@ import { showPlayground, type News, type View } from "@/playground/show-playgrou
 import { Options } from "./options";
 import { Slider } from "./slider";
 
-const firstDescent: DescentSettings = { step: 0.03, momentum: 0.8, hills: 0.6 };
+const firstDescent: DescentSettings = { step: 0.01, momentum: 0.88, hills: 0.6 };
 const firstTraining: TrainingSettings = { step: 0.02, neurons: 6, picture: "heart" };
 
 /**
@@ -70,7 +70,7 @@ export function DoorPlayground() {
             <Slider
               label={landscape.step}
               value={descent.step}
-              min={0.004}
+              min={0.001}
               max={0.8}
               multiplies
               onChange={(step) => setDescent({ ...descent, step })}
@@ -79,7 +79,7 @@ export function DoorPlayground() {
               label={landscape.momentum}
               value={descent.momentum}
               min={0}
-              max={0.95}
+              max={0.97}
               onChange={(momentum) => setDescent({ ...descent, momentum })}
             />
             <Slider

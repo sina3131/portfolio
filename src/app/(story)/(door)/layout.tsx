@@ -7,6 +7,7 @@ export default function DoorLayout({ children }: { children: React.ReactNode }) 
     <div className="flex flex-col gap-5 lg:gap-0">
       <h1 className="order-1 text-4xl leading-none font-medium tracking-tight text-balance xl:text-6xl">
         {door.opening}
+        <span className="text-goal">.</span>
       </h1>
       <DoorPlayground />
       <div className="order-4 flex flex-col gap-5 lg:mt-6">

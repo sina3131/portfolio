@@ -19,11 +19,13 @@
 [data-side="surface"] {
   --ground: #dfe6e1;
   --ink: #12251c;
+  --goal: #ec1c0c;
 }
 
 [data-side="underneath"] {
   --ground: #07140e;
   --ink: #b9f3cb;
+  --goal: #ff3f2e;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -40,13 +42,16 @@
   --picture-lens: #0d5a34;
   --picture-letter: #7fe0a0;
   --picture-bright: #d9ffe4;
-  --picture-walker: #00a457;
+  --picture-far: #4b6457;
+  --picture-goal: #ff2a17;
   --picture-edge: #f3fff7;
 }
 
 @theme inline {
   --color-ground: var(--ground);
   --color-ink: var(--ink);
+  /* Bright red means one thing on this site: the goal. */
+  --color-goal: var(--goal);
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
   --font-mono: var(--font-geist-mono), Menlo, monospace;
 }

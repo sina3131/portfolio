@@ -1,4 +1,5 @@
-import { createDescent, type DescentNews } from "./descent";
+import { createBall } from "./ball";
+import { createDescent, FALL_TIME, placeOf, strengthOf, type DescentNews } from "./descent";
 import { createGlyphs } from "./glyphs";
 import { goals } from "./goals";
 import { heightAt, slopeAt, type DescentSettings, type Point } from "./landscape";
@@ -12,7 +13,12 @@ const COLUMNS = 92;
 const ROWS = 58;
 const CHANGE_TIME = 1500;
 const TILE = 11;
-const PITCH = 0.92;
+const PITCH = 0.88;
+/** How much higher the hills look than they are. */
+const RISE = 0.68;
+/** How many of its latest steps a dot leaves behind it. */
+const TRAIL = 46;
+const RIPPLE_TIME = 1900;
 /** How often the numbers in the network change, and how long one round of work may take. */
 const NUMBERS_TIME = 90;
 const WORK_TIME = 4;
@@ -44,7 +50,12 @@ export function showPlayground(
   const brush = canvas.getContext("2d")!;
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const descent = createDescent(settings.descent);
+  let clock = 0;
+  /** When the latest dots reached the goal. Each one sends a red ring over the ground. */
+  let ripples: number[] = [];
+  const descent = createDescent(settings.descent, () => {
+    if (!ripples.length || clock - ripples[ripples.length - 1] > 1100) ripples.push(clock);
+  });
   let network = createNetwork(settings.training.neurons);
   const marks = createMarks();
   let seats: Seat[] = [];
@@ -58,8 +69,9 @@ export function showPlayground(
   let frame = 0;
   let lastTime = 0;
   let lastNews = 0;
-  let clock = 0;
   let turn = 0.5;
+  const dot = createBall("#ffffff", "#f2f6f3", "#8ea398");
+  const goalBall = createBall("#ffc2b8", "#ff2a17", "#b30c00");
   let isPaused = false;
   let isVisible = true;
 
@@ -97,11 +109,11 @@ export function showPlayground(
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
     const across = x * cos - y * sin;
     const away = x * sin + y * cos;
-    const depth = 3.6 + away * Math.cos(PITCH) - up * 0.55 * Math.sin(PITCH);
+    const depth = 3.6 + away * Math.cos(PITCH) - up * RISE * Math.sin(PITCH);
     const zoom = (Math.min(width * 0.78, height * 1.2) * 1.62) / depth;
     return {
-      x: width / 2 + across * zoom,
-      y: height * 0.52 - (away * Math.sin(PITCH) + up * 0.55 * Math.cos(PITCH)) * zoom,
+      x: width * 0.52 + across * zoom,
+      y: height * 0.52 - (away * Math.sin(PITCH) + up * RISE * Math.cos(PITCH)) * zoom,
       zoom,
     };
   }
@@ -118,54 +130,98 @@ export function showPlayground(
     return best;
   }
 
-  function drawWalkers(style: Colours, strength: number) {
-    const { hills } = settings.descent;
-    const { between, walkers } = descent;
+  const onGround = ({ x, y }: Point, above = 0) =>
+    toScreen(x, y, heightAt(x, y, settings.descent.hills) + above);
+
+  function drawRunners(style: Colours, strength: number) {
+    const radius = Math.max(4.2, height / 98);
+    const shown = descent.runners.filter(({ age }) => age > 0);
     brush.lineJoin = brush.lineCap = "round";
-    for (const { trail, state } of walkers) {
-      const places = trail.map(({ x, y }) => toScreen(x, y, heightAt(x, y, hills) + 0.03));
-      const last = places.length - 1;
-      if (last > 0 && state === "walking") {
-        const before = places[last - 1];
-        const end = places[last];
-        places[last] = {
-          x: before.x + (end.x - before.x) * between,
-          y: before.y + (end.y - before.y) * between,
-          zoom: end.zoom,
-        };
-      }
-      // The whole way as a thin line, and the latest steps as a thick one.
-      brush.strokeStyle = style.walker;
-      const line = Math.max(1.2, height / 560);
-      drawLine(places, line, 0.45 * strength);
-      drawLine(places.slice(-9), line * 2.2, strength);
+
+    for (const runner of shown) {
+      const { trail } = runner.walker;
+      // The trail catches up when the dot has come to rest. Without motion we show the whole way.
+      const length = isCalm
+        ? trail.length
+        : Math.round(TRAIL * Math.max(0, 1 - runner.rested / 700));
+      const end = trail.length - (runner.isDone ? 0 : 2);
+      const places = trail.slice(Math.max(0, end - length), Math.max(0, end)).map((at) => onGround(at));
+      places.push(onGround(placeOf(runner)));
+      const visible = strengthOf(runner) * strength;
+      // The trail gets thinner and weaker backwards. A light line below keeps it clear of the blocks.
+      drawTrail(places, radius * 1.05, style.edge, 0.9 * visible);
+      drawTrail(places, radius * 0.5, style.block, visible);
     }
-    // The dots come last, with a light edge, so that you can count them where they meet.
-    for (const { trail, state } of walkers) {
-      if (state === "lost") continue;
-      const last = trail[trail.length - 1];
-      const before = state === "walking" ? (trail[trail.length - 2] ?? last) : last;
-      const mapX = before.x + (last.x - before.x) * between;
-      const mapY = before.y + (last.y - before.y) * between;
-      const { x, y } = toScreen(mapX, mapY, heightAt(mapX, mapY, hills) + 0.03);
-      brush.globalAlpha = strength;
+
+    for (const runner of shown) {
+      if (runner.walker.state === "lost") continue;
+      const at = placeOf(runner);
+      // A new dot falls from above and lands softly.
+      const fall = Math.max(0, 1 - runner.age / FALL_TIME);
+      const ground = onGround(at);
+      const { x, y } = onGround(at, 0.6 * fall * fall);
+      const size = radius * (runner.isYours ? 1.55 : 1) * (ground.zoom / toScreen(0, 0, 0).zoom);
+      const visible = strengthOf(runner) * strength;
+      drawShadow(ground.x, ground.y, size, visible * (1 - 0.6 * fall));
+      brush.globalAlpha = visible;
+      dot(brush, x, y - size * 0.75, size);
+      brush.strokeStyle = style.block;
+      brush.lineWidth = Math.max(1, size * 0.16);
       brush.beginPath();
-      brush.arc(x, y, Math.max(3.6, height / 135), 0, 7);
-      brush.fillStyle = style.walker;
-      brush.fill();
-      brush.strokeStyle = style.edge;
-      brush.lineWidth = 1.5;
+      brush.arc(x, y - size * 0.75, size, 0, 7);
       brush.stroke();
     }
     brush.globalAlpha = 1;
   }
 
-  function drawLine(places: Point[], thickness: number, strength: number) {
-    brush.globalAlpha = strength;
-    brush.lineWidth = thickness;
+  function drawTrail(places: Point[], thickness: number, colour: string, strength: number) {
+    const pieces = 6;
+    const last = places.length - 1;
+    brush.strokeStyle = colour;
+    for (let piece = 0; piece < pieces; piece++) {
+      const from = Math.floor((piece / pieces) * last);
+      const to = Math.floor(((piece + 1) / pieces) * last);
+      if (to <= from) continue;
+      const share = (piece + 1) / pieces;
+      brush.globalAlpha = strength * share * share;
+      brush.lineWidth = thickness * (0.35 + 0.65 * share);
+      brush.beginPath();
+      brush.moveTo(places[from].x, places[from].y);
+      for (let i = from + 1; i <= to; i++) brush.lineTo(places[i].x, places[i].y);
+      brush.stroke();
+    }
+  }
+
+  function drawShadow(x: number, y: number, size: number, strength: number) {
+    brush.globalAlpha = 0.4 * strength;
+    brush.fillStyle = colours.block;
     brush.beginPath();
-    places.forEach(({ x, y }, i) => (i ? brush.lineTo(x, y) : brush.moveTo(x, y)));
+    brush.ellipse(x + size * 0.35, y + size * 0.25, size * 1.15, size * 0.55, 0, 0, 7);
+    brush.fill();
+  }
+
+  /** The red ball floats above the lowest place. During a change it flies to the goal picture. */
+  function drawGoalBall(boxes: ReturnType<typeof placeBoxes> | null) {
+    const way = Math.min(1, progress * 1.35);
+    const share = way * way * (3 - 2 * way);
+    const ground = onGround(descent.lowest);
+    const above = onGround(descent.lowest, 0.62 + 0.035 * Math.sin(clock / 620));
+    const goalBox = boxes && placeGoal(boxes.out);
+    const x = above.x + ((goalBox ? goalBox.x + goalBox.size / 2 : above.x) - above.x) * share;
+    const y = above.y + ((goalBox ? goalBox.y + goalBox.size / 2 : above.y) - above.y) * share;
+    const size = Math.max(11, height / 24) * (1 - 0.55 * share);
+    const visible = Math.min(1, (1 - progress) * 5);
+
+    brush.globalAlpha = Math.max(0, 1 - progress * 4);
+    brush.strokeStyle = colours.goal;
+    brush.lineWidth = Math.max(1.5, height / 320);
+    brush.beginPath();
+    brush.moveTo(ground.x, ground.y);
+    brush.lineTo(above.x, above.y);
     brush.stroke();
+    brush.globalAlpha = visible;
+    goalBall(brush, x, y, size);
+    brush.globalAlpha = 1;
   }
 
   // ---- The network ----
@@ -262,37 +318,56 @@ export function showPlayground(
     brush.globalAlpha = 1;
   }
 
-  /** The picture that the network should learn, small, below its own attempt. */
+  /** Room for the picture that the network should learn, below its own attempt. */
+  function placeGoal(out: Box): Box {
+    const size = Math.max(0, Math.min(out.size * 0.42, (height - out.y - out.size / 2) * 0.78));
+    return { x: out.x - out.size / 2, y: out.y + out.size / 2 + size * 0.16, size };
+  }
+
+  /** The goal in red: small as a picture, and as an outline on top of what the network draws. */
   function drawGoal(out: Box, style: Colours, strength: number) {
-    const side = 22;
-    const size = Math.min(out.size * 0.3, (height - out.y - out.size / 2) * 0.72);
-    if (size < 24) return;
-    const [left, top] = [out.x - out.size / 2, out.y + out.size / 2 + size * 0.22];
-    brush.fillStyle = style.letter;
-    brush.globalAlpha = 0.9 * strength;
+    const side = 26;
+    const isFilled = goals[settings.training.picture];
+    const { x: left, y: top, size } = placeGoal(out);
+    const cell = size / side;
+    brush.fillStyle = style.goal;
+    brush.globalAlpha = strength;
     for (let row = 0; row < side; row++) {
       for (let column = 0; column < side; column++) {
         const [x, y] = [((column + 0.5) / side) * 2 - 1, ((row + 0.5) / side) * 2 - 1];
-        if (!goals[settings.training.picture](x, y)) continue;
-        brush.fillRect(left + (column / side) * size, top + (row / side) * size, size / side - 0.4, size / side - 0.4);
+        if (isFilled(x, y)) brush.fillRect(left + column * cell, top + row * cell, cell * 0.86, cell * 0.86);
       }
     }
-    brush.font = `500 ${Math.max(13, size * 0.17)}px ${style.sans}`;
+    brush.font = `600 ${Math.max(14, size * 0.14)}px ${style.sans}`;
     brush.textBaseline = "middle";
-    brush.fillText("The goal", left + size * 1.15, top + size / 2);
+    brush.fillText("The goal", left + size * 1.12, top + size / 2);
+
+    // A place is on the edge if its neighbour gives another answer.
+    const fine = 90;
+    const near = 2 / fine;
+    const point = Math.max(1.6, out.size / 130);
+    for (let row = 0; row < fine; row++) {
+      for (let column = 0; column < fine; column++) {
+        const [x, y] = [(column + 0.5) * near - 1, (row + 0.5) * near - 1];
+        const here = isFilled(x, y);
+        if (here === isFilled(x + near, y) && here === isFilled(x, y + near)) continue;
+        brush.fillRect(out.x + (x * out.size) / 2 - point / 2, out.y + (y * out.size) / 2 - point / 2, point, point);
+      }
+    }
     brush.globalAlpha = 1;
   }
 
   // ---- Both together ----
 
-  type Colours = Record<"block" | "walker" | "edge" | "letter" | "bright" | "sans", string>;
+  type Colours = Record<"block" | "far" | "edge" | "goal" | "letter" | "bright" | "sans", string>;
 
   function readColours(): Colours {
     const style = getComputedStyle(canvas);
     return {
       block: style.getPropertyValue("--picture-block"),
-      walker: style.getPropertyValue("--picture-walker"),
+      far: style.getPropertyValue("--picture-far"),
       edge: style.getPropertyValue("--picture-edge"),
+      goal: style.getPropertyValue("--picture-goal"),
       letter: style.getPropertyValue("--picture-letter"),
       bright: style.getPropertyValue("--picture-bright"),
       sans: style.fontFamily,
@@ -330,11 +405,22 @@ export function showPlayground(
       return;
     }
     const cell = 2.9 / COLUMNS;
+    const { lowest } = descent;
+    ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
     marks.forEach((mark, i) => {
       const { x, y, zoom } = toScreen(mark.x, mark.y, mark.height);
       const fade = Math.min(1, Math.max(0, (1.4 - Math.hypot(mark.x, mark.y)) * 3.2));
       const size = cell * zoom * Math.sqrt(mark.shade) * fade;
       if (!isMoving) {
+        const distance = Math.hypot(mark.x - lowest.x, mark.y - lowest.y);
+        const isRed =
+          distance < 0.075 ||
+          ripples.some((start) => {
+            const share = (clock - start) / RIPPLE_TIME;
+            const ring = 0.1 + 0.75 * (1 - (1 - share) ** 2);
+            return Math.abs(distance - ring) < 0.034 * (1 - share);
+          });
+        brush.fillStyle = isRed ? colours.goal : mark.height > 0.22 ? colours.far : colours.block;
         brush.fillRect(x - size / 2, y - (size * 1.25) / 2, size, size * 1.25);
         return;
       }
@@ -348,7 +434,10 @@ export function showPlayground(
       const [nowX, nowY] = [x + toX * share + swing, y + toY * share - swing * 0.4];
       if (share > 0.5) {
         if (seat) stamp(brush, seat.light, nowX, nowY, seat.size);
-      } else brush.fillRect(nowX - size / 2, nowY - size / 2, size, size);
+      } else {
+        brush.fillStyle = colours.block;
+        brush.fillRect(nowX - size / 2, nowY - size / 2, size, size);
+      }
     });
   }
 
@@ -381,8 +470,8 @@ export function showPlayground(
     }
 
     brush.clearRect(0, 0, width, height);
-    if (progress > 0) {
-      const boxes = placeBoxes();
+    const boxes = progress > 0 ? placeBoxes() : null;
+    if (boxes) {
       if (progress < 1 || isCalm || time - numbersTime > NUMBERS_TIME) {
         numbersTime = time;
         seatMarks(boxes);
@@ -390,10 +479,11 @@ export function showPlayground(
       }
       const strength = Math.max(0, progress * 2.5 - 1.5);
       drawConnections(boxes, colours, strength);
-      drawGoal(boxes.out, colours, strength);
     }
     drawMarks();
-    if (progress < 0.4) drawWalkers(colours, 1 - progress * 2.5);
+    if (boxes) drawGoal(boxes.out, colours, Math.max(0, progress * 5 - 4));
+    if (progress < 0.4) drawRunners(colours, 1 - progress * 2.5);
+    if (progress < 1) drawGoalBall(boxes);
 
     if (time - lastNews > 400 || isCalm) {
       lastNews = time;
