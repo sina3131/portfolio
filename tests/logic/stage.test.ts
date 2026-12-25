@@ -16,7 +16,7 @@ test("a hill looks higher than the ground, from every side", () => {
   }
 });
 
-test("the ribbon lights the ground below it, and not the far side of the map", () => {
+test("the sun lights the ground below it, and not the far side of the map", () => {
   const lowest = findLowest(0.6);
   const below = groundAt(lowest.x, lowest.y, 0.6, lowest);
   const away = groundAt(-1, 1, 0.6, lowest);

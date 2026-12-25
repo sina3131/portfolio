@@ -45,9 +45,11 @@
   --picture-far: #3f8f66;
   --picture-ground: #07140e;
   --picture-goal: #b0122e;
-  --picture-goal-dark: #4b0713;
   --picture-goal-bright: #d81638;
   --picture-goal-hot: #f25571;
+  --picture-sun: #ff9420;
+  --picture-sun-bright: #ffc65c;
+  --picture-sun-hot: #fff0c4;
 }
 
 @theme inline {

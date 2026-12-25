@@ -2,13 +2,17 @@ import { Color, Mesh, type Object3D, PerspectiveCamera, Points, Scene, Vector2, 
 import type { Point } from "@/playground/landscape";
 import type { Box } from "@/playground/stage";
 import { createClouds, createStarPainter, createStars } from "@/space/stars";
+import { createMoon } from "@/space/moon";
 import { createBlackHole, REACH } from "./black-hole";
 import { createComet } from "./comet";
 import { createDoubleStar } from "./double-star";
+import { createEarth } from "./earth";
+import { createEruptions } from "./eruptions";
 import { createExplodedStar } from "./exploded-star";
 import { createGround } from "./ground";
 import { createPulsar } from "./pulsar";
 import { createRocks } from "./rocks";
+import { createSun, SUN_REACH } from "./sun";
 
 /** What the playground tells for every frame. The times are in milliseconds. */
 export type Moment = {
@@ -17,10 +21,12 @@ export type Moment = {
   progress: number;
   /** How far the landscape is turned, as an angle. */
   turn: number;
-  /** How strongly the ribbon shines, from 0 to 1. */
+  /** How strongly the sun shines, from 0 to 1. */
   shine: number;
   /** How far each wave has come, from 0 to 1. */
   waves: number[];
+  /** Where the sun is on the playground's own picture, in pixels. */
+  sun: { x: number; y: number; radius: number; strength: number };
 };
 
 /** The network lives in another part of the universe. The camera turns this far to get there. */
@@ -53,7 +59,14 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
   const comet = createComet();
   const explodedStar = createExplodedStar(renderer);
   const doubleStar = createDoubleStar();
-  scene.add(ground.points, rocks.mesh, hole.sheet, pulsar.sheet, comet.points, explodedStar.sheet, doubleStar.group);
+  const moon = createMoon(renderer, -4);
+  const sun = createSun(renderer, stage.screen);
+  const eruptions = createEruptions(stage.screen, sun.uniforms.flares.value);
+  const earth = createEarth(renderer, stage.screen, moon.map.texture);
+  /** The middle of the sun on this canvas, and its radius. */
+  const sunPlace = new Vector3();
+  let moonRadius = 0;
+  scene.add(ground.points, rocks.mesh, hole.sheet, pulsar.sheet, comet.points, explodedStar.sheet, doubleStar.group, moon.sheet, sun.sheet, ...eruptions.points, ...earth.things);
 
   let width = 0;
   let height = 0;
@@ -95,13 +108,17 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
     if (isWide) {
       const size = Math.min(width / 1440, height / 900);
       hang(hole.sheet, "landscape", left + 40 * size, 180 * size, 21 * REACH * size);
-      hang(pulsar.sheet, "landscape", width * 0.17, height * 0.88, 190 * size);
+      hang(pulsar.sheet, "landscape", width * 0.4, height * 0.12, 95 * size);
+      moonRadius = 100 * size;
+      hang(moon.sheet, "landscape", width * 0.19, height * 0.895, moonRadius * 1.5);
       comet.fit(new Vector2(width, height), new Vector2(width * 1.02, height * 0.05), new Vector2(width * 0.62, height * 0.95), 330 * size);
       hang(explodedStar.sheet, "network", left - 150 * size, 158 * size, 172 * size);
       hang(doubleStar.group, "network", width * 0.18, height * 0.87, 170 * size);
     } else {
       hang(hole.sheet, "landscape", boxWidth * 0.25, top + 40, 10 * REACH);
-      hang(pulsar.sheet, "landscape", boxWidth * 0.81, height - 215, 85);
+      hang(pulsar.sheet, "landscape", boxWidth * 0.9, top + 20, 40);
+      moonRadius = 36;
+      hang(moon.sheet, "landscape", boxWidth * 0.87, height - 272, moonRadius * 1.5);
       comet.fit(new Vector2(width, height), new Vector2(width * 1.05, top * 0.4), new Vector2(width * 0.1, top + boxHeight * 1.2), 200);
       hang(explodedStar.sheet, "network", boxWidth * 0.86, top + 28, 62);
       hang(doubleStar.group, "network", boxWidth * 0.8, height - 215, 78);
@@ -123,14 +140,17 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
       arrange(box);
     },
     shapeGround: (hills: number, lowest: Point) => ground.shape(hills, lowest),
-    draw({ clock, progress, turn, shine, waves }: Moment) {
+    /** Something explodes on the sun. "angle" says on which side. */
+    erupt: eruptions.erupt,
+    draw({ clock, progress, turn, shine, waves, sun: own }: Moment) {
       if (!width || !height) return;
       keepUp();
       const time = clock / 1000;
       const ratio = getRatio();
       const flown = progress * progress * (3 - 2 * progress);
       // The sky follows a little when the visitor turns the landscape. That makes it feel far away.
-      const aside = 0.07 * Math.sin(turn - 0.5) * (1 - flown) + 0.012 * Math.sin(time * 0.21);
+      // On a phone a small turn is already a big part of the screen.
+      const aside = 0.07 * Math.min(1, camera.aspect) * Math.sin(turn - 0.5) * (1 - flown) + 0.012 * Math.sin(time * 0.21);
       camera.rotation.set(0.008 * Math.sin(time * 0.17), -NETWORK_TURN * flown - aside, 0.12 * Math.sin(flown * Math.PI));
       // On the way there everything rushes past.
       camera.fov = VIEW + 26 * Math.sin(flown * Math.PI);
@@ -151,6 +171,15 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
 
       hole.sheet.visible = pulsar.sheet.visible = progress < 1;
       explodedStar.sheet.visible = doubleStar.group.visible = progress > 0;
+      sunPlace.set(stage.box.value.x + own.x, stage.box.value.y + own.y, own.radius);
+      sun.place.set(sunPlace.x, sunPlace.y, own.radius * SUN_REACH);
+      sun.sheet.visible = own.strength > 0;
+      for (const thing of earth.things) thing.visible = own.strength > 0;
+      sun.update(time, shine, own.strength);
+      eruptions.update(time, ratio, sunPlace, own.strength);
+      earth.update(time, ratio, sunPlace, own.strength);
+      moon.update(time, moonRadius * ratio);
+      moon.sheet.visible = progress < 1 && moon.isReady();
       hole.update(time);
       pulsar.update(time);
       explodedStar.update(time);
@@ -165,7 +194,7 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
           thing.material.dispose();
         }
       });
-      for (const thing of [clouds, hole, explodedStar]) thing.dispose();
+      for (const thing of [clouds, hole, explodedStar, moon, sun, earth]) thing.dispose();
       renderer.dispose();
     },
   };

@@ -1,6 +1,6 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, ShaderMaterial } from "three";
 import { NOISE } from "@/space/paint";
-import { createSheet } from "./sheet";
+import { createSheet } from "@/space/sheet";
 
 /** Where the two stars stand on the sheet. */
 const GIANT = { x: -0.36, y: 0.1, size: 0.3 };

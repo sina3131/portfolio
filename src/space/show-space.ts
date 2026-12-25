@@ -506,7 +506,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     tell(path, pathStrength * (colours.isDark ? 0.5 : 0.8), 0.55);
     if (dust) tell(dust, 0.7);
     // Behind the text about a project the sky is calmer.
-    sky?.update(clock, camera, getRatio(), level.project ? 0.75 : 1);
+    sky?.update(clock, camera, getRatio(), level.project ? 0.75 : 1, pixel);
     for (const { group, strength } of words) {
       group.visible = strength.value > 0.01;
       group.rotation.y = clock * 0.07;

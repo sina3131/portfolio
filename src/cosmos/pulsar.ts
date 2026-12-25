@@ -1,4 +1,4 @@
-import { createSheet } from "./sheet";
+import { createSheet } from "@/space/sheet";
 
 /** A small star that turns fast. Its light leaves in two beams, like from a lighthouse. */
 const fragmentShader = /* glsl */ `

@@ -1,6 +1,6 @@
 import type { WebGLRenderer } from "three";
 import { NOISE, paintOnce } from "@/space/paint";
-import { createSheet } from "./sheet";
+import { createSheet } from "@/space/sheet";
 
 /** What is left of a star: shells of gas that fly away from a small white core. */
 const gasPainter = /* glsl */ `

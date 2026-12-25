@@ -38,7 +38,7 @@ export const shortVersion = {
   lineHint: "Every shape is a company. Drag the line to move it, and choose a company to fly in.",
 
   languages: "Swedish and Persian are native, English is fluent.",
-  toStory: "Now take me underneath",
+  toStory: "Now watch me solve a problem",
   toProject: "See LinkedIn Assist",
   toCv: "Download my CV (PDF)",
   toCvQuick: "My CV",
