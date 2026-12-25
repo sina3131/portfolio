@@ -19,13 +19,13 @@
 [data-side="surface"] {
   --ground: #dfe6e1;
   --ink: #12251c;
-  --goal: #ec1c0c;
+  --goal: #e2553f;
 }
 
 [data-side="underneath"] {
   --ground: #07140e;
   --ink: #b9f3cb;
-  --goal: #ff3f2e;
+  --goal: #f27a66;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -43,16 +43,17 @@
   --picture-letter: #7fe0a0;
   --picture-bright: #d9ffe4;
   --picture-far: #4b6457;
-  --picture-goal: #ff2413;
-  --picture-goal-dark: #860a02;
-  --picture-goal-bright: #ff6350;
+  --picture-goal: #e65a45;
+  --picture-goal-dark: #84281c;
+  --picture-goal-bright: #f58a75;
+  --picture-goal-hot: #ffe8df;
   --picture-edge: #f3fff7;
 }
 
 @theme inline {
   --color-ground: var(--ground);
   --color-ink: var(--ink);
-  /* Bright red means one thing on this site: the goal. */
+  /* Red means one thing on this site: the goal. */
   --color-goal: var(--goal);
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
   --font-mono: var(--font-geist-mono), Menlo, monospace;

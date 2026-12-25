@@ -1,9 +1,10 @@
 import { createBall } from "./ball";
 import { createDescent, FALL_TIME, placeOf, strengthOf, type DescentNews } from "./descent";
+import { createGlow } from "./glow";
 import { createGlyphs } from "./glyphs";
 import { goals } from "./goals";
 import { heightAt, slopeAt, type DescentSettings, type Point } from "./landscape";
-import { createRibbon, createTones, placePiece, sliceRibbon } from "./ribbon";
+import { createRibbon, createTones, pickTone, placePiece, sliceRibbon } from "./ribbon";
 import { createNetwork, run, shareRight, train, type TrainingSettings } from "./network";
 
 export type View = "landscape" | "network";
@@ -19,6 +20,8 @@ const PITCH = 0.88;
 const RISE = 0.68;
 /** How many of its latest steps a dot leaves behind it. */
 const TRAIL = 24;
+/** How high the ribbon floats above the lowest place. */
+const LAMP_HEIGHT = 1.22;
 const RIPPLE_TIME = 1900;
 /** How often the numbers in the network change, and how long one round of work may take. */
 const NUMBERS_TIME = 90;
@@ -32,6 +35,8 @@ type Mark = {
   y: number;
   height: number;
   shade: number;
+  /** How much of the light from the ribbon reaches it, from 0 to 1. */
+  lit: number;
   /** A random number from 0 to 1, so that the marks don't all move at the same time. */
   noise: number;
 };
@@ -52,10 +57,18 @@ export function showPlayground(
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let clock = 0;
+  const glow = createGlow();
+  /** How strongly the ribbon shines in this frame. */
+  let shine = 0.5;
+  /** Where the visitor's hand is on the canvas. */
+  let hand: Point | null = null;
   /** When the latest dots reached the goal. Each one sends a red line over the ground. */
   let ripples: number[] = [];
   const descent = createDescent(settings.descent, () => {
-    if (!ripples.length || clock - ripples[ripples.length - 1] > 1100) ripples.push(clock);
+    if (!ripples.length || clock - ripples[ripples.length - 1] > 1100) {
+      ripples.push(clock);
+      glow.flash(clock, 0.35);
+    }
   });
   let network = createNetwork(settings.training.neurons);
   const marks = createMarks();
@@ -74,6 +87,8 @@ export function showPlayground(
   const dot = createBall("#ffffff", "#f2f6f3", "#8ea398");
   const ribbon = createRibbon();
   let tones: string[] = [];
+  let litNear: string[] = [];
+  let litFar: string[] = [];
   let isPaused = false;
   let isVisible = true;
 
@@ -89,7 +104,7 @@ export function showPlayground(
       for (let column = 0; column < COLUMNS; column++) {
         const x = ((column + 0.5) / COLUMNS - 0.5) * 2.9;
         const y = ((row + 0.5) / ROWS - 0.5) * 2.9;
-        list.push({ x, y, height: 0, shade: 0, noise: Math.random() });
+        list.push({ x, y, height: 0, shade: 0, lit: 0, noise: Math.random() });
       }
     }
     return list.filter(({ x, y }) => Math.hypot(x, y) < 1.4);
@@ -97,12 +112,19 @@ export function showPlayground(
 
   function shapeGround() {
     const { hills } = settings.descent;
+    const { lowest } = descent;
+    const lamp = heightAt(lowest.x, lowest.y, hills) + LAMP_HEIGHT * 0.6;
     for (const mark of marks) {
       mark.height = heightAt(mark.x, mark.y, hills);
       const slope = slopeAt(mark.x, mark.y, hills);
       // Light falls in from one side, and deep places are darker.
       const light = 0.42 - 0.24 * slope.x + 0.2 * slope.y;
       mark.shade = Math.min(1, Math.max(0.1, 1 - light - 0.3 * mark.height));
+      // Ground that faces the ribbon gets more of its light, and so does ground that is close.
+      const [x, y, up] = [lowest.x - mark.x, lowest.y - mark.y, lamp - mark.height];
+      const distance = Math.hypot(x, y, up);
+      const facing = (up - x * slope.x - y * slope.y) / (distance * Math.hypot(slope.x, slope.y, 1));
+      mark.lit = Math.max(0, facing) * Math.min(1, (0.62 / distance) ** 2.6);
     }
   }
 
@@ -211,21 +233,25 @@ export function showPlayground(
    * the picture that the network should learn.
    */
   function drawRibbon(boxes: ReturnType<typeof placeBoxes> | null) {
-    const middle = onGround(descent.lowest, 1.22 + 0.03 * Math.sin(clock / 900));
+    const middle = onGround(descent.lowest, LAMP_HEIGHT + 0.03 * Math.sin(clock / 900));
     const radius = Math.min(height * 0.18, width * 0.19);
     const surface = Math.max(0, 1 - progress * 7);
 
     if (surface > 0) {
+      drawHalo(middle.x, middle.y, radius * (2.5 + 0.5 * shine), shine * surface);
       for (const { corners, light, around } of sliceRibbon(clock, turn)) {
         // When a dot arrives, a wave of light runs once around the ribbon.
         const wave = ripples.reduce((sum, start) => {
           const share = (clock - start) / RIPPLE_TIME;
           // The shortest way around, so that the wave has no seam where the ribbon starts.
           const distance = Math.abs(((share * 2 * Math.PI - around + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-          return sum + 0.5 * Math.sin(share * Math.PI) * Math.exp(-distance * distance * 5);
+          return sum + 0.3 * Math.sin(share * Math.PI) * Math.exp(-distance * distance * 5);
         }, 0);
         brush.globalAlpha = surface;
-        brush.fillStyle = tones[Math.round(Math.min(1, light * 0.92 + wave) * (tones.length - 1))];
+        // The part that is closest to the visitor's hand shines the most.
+        const [x1, y1] = [middle.x + corners[0].x * radius, middle.y + corners[0].y * radius];
+        const touch = hand ? Math.exp(-(((hand.x - x1) ** 2 + (hand.y - y1) ** 2) / (radius * 0.75) ** 2)) : 0;
+        brush.fillStyle = pickTone(tones, light * (0.4 + 0.2 * shine) + 0.2 * shine + wave + 0.2 * touch);
         brush.strokeStyle = brush.fillStyle;
         brush.lineWidth = 0.8;
         brush.beginPath();
@@ -256,6 +282,27 @@ export function showPlayground(
       }
     }
     brush.globalAlpha = 1;
+  }
+
+  /** Soft light in the air around something. */
+  function drawHalo(x: number, y: number, radius: number, strength: number) {
+    const light = brush.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, colours.goalBright);
+    light.addColorStop(0.3, `${colours.goalBright}a8`);
+    light.addColorStop(0.62, `${colours.goalBright}38`);
+    light.addColorStop(1, `${colours.goalBright}00`);
+    brush.globalAlpha = 0.6 * strength;
+    brush.fillStyle = light;
+    brush.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    brush.globalAlpha = 1;
+  }
+
+  /** How close the visitor's hand is to the ribbon, from 0 to 1. */
+  function findCloseness(): number {
+    if (!hand) return 0;
+    const middle = onGround(descent.lowest, LAMP_HEIGHT);
+    const reach = Math.min(height * 0.5, width * 0.5);
+    return Math.exp(-(((hand.x - middle.x) ** 2 + (hand.y - middle.y) ** 2) / reach ** 2));
   }
 
   /** Fine red lines that follow the ground around the lowest place. */
@@ -409,6 +456,7 @@ export function showPlayground(
   function drawGoal(out: Box, style: Colours, strength: number) {
     const isFilled = goals[settings.training.picture];
     const { x: left, y: top, size } = placeGoal(out);
+    drawHalo(left + size / 2, top + size / 2, size * 0.95, shine * strength * 0.7);
     brush.fillStyle = style.goal;
     brush.globalAlpha = strength;
     for (const cell of findGoalCells(out)) {
@@ -435,7 +483,7 @@ export function showPlayground(
 
   // ---- Both together ----
 
-  type Colours = Record<"block" | "far" | "edge" | "goal" | "goalDark" | "goalBright" | "letter" | "bright" | "sans", string>;
+  type Colours = Record<"block" | "far" | "edge" | "goal" | "goalDark" | "goalBright" | "goalHot" | "letter" | "bright" | "sans", string>;
 
   function readColours(): Colours {
     const style = getComputedStyle(canvas);
@@ -446,6 +494,7 @@ export function showPlayground(
       goal: style.getPropertyValue("--picture-goal"),
       goalDark: style.getPropertyValue("--picture-goal-dark"),
       goalBright: style.getPropertyValue("--picture-goal-bright"),
+      goalHot: style.getPropertyValue("--picture-goal-hot"),
       letter: style.getPropertyValue("--picture-letter"),
       bright: style.getPropertyValue("--picture-bright"),
       sans: style.fontFamily,
@@ -465,7 +514,9 @@ export function showPlayground(
     numbers.getContext("2d")!.scale(sharpness, sharpness);
     numbersTime = -Infinity;
     colours = readColours();
-    tones = createTones(colours.goalDark, colours.goal, colours.goalBright);
+    tones = createTones([colours.goalDark, colours.goal, colours.goalBright, colours.goalHot]);
+    litNear = createTones([colours.block, colours.goal, colours.goalBright], 60);
+    litFar = createTones([colours.far, colours.goal, colours.goalBright], 60);
     const mono = getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace";
     stamp = createGlyphs(mono, colours.letter, colours.bright, sharpness);
   }
@@ -489,7 +540,7 @@ export function showPlayground(
       const fade = Math.min(1, Math.max(0, (1.4 - Math.hypot(mark.x, mark.y)) * 3.2));
       const size = cell * zoom * Math.sqrt(mark.shade) * fade;
       if (!isMoving) {
-        brush.fillStyle = mark.height > 0.22 ? colours.far : colours.block;
+        brush.fillStyle = pickTone(mark.height > 0.22 ? litFar : litNear, mark.lit * shine * 1.05);
         brush.fillRect(x - size / 2, y - (size * 1.25) / 2, size, size * 1.25);
         return;
       }
@@ -533,6 +584,8 @@ export function showPlayground(
     }
     if (!isPaused && !isCalm) {
       clock += passed;
+      glow.move(clock, passed, findCloseness());
+      shine = glow.strengthAt(clock);
       if (!isDragging) turn += passed * 0.00005;
       if (progress < 1) descent.move(passed);
       if (progress > 0) learn(passed);
@@ -586,11 +639,18 @@ export function showPlayground(
   let isDragging = false;
   let pressed: { x: number; y: number; turn: number; hasMoved: boolean } | null = null;
 
+  function followHand(event: PointerEvent) {
+    const box = canvas.getBoundingClientRect();
+    hand = { x: event.clientX - box.left, y: event.clientY - box.top };
+  }
+
   function onDown(event: PointerEvent) {
+    followHand(event);
     pressed = { x: event.clientX, y: event.clientY, turn, hasMoved: false };
   }
 
   function onMove(event: PointerEvent) {
+    followHand(event);
     if (!pressed) return;
     const across = event.clientX - pressed.x;
     if (Math.abs(across) > 6) pressed.hasMoved = isDragging = true;
@@ -599,8 +659,11 @@ export function showPlayground(
   }
 
   function onUp(event: PointerEvent) {
+    // A finger that has left the screen is not close to anything.
+    if (event.pointerType !== "mouse") hand = null;
     if (pressed && !pressed.hasMoved && event.target === canvas && progress === 0) {
       const box = canvas.getBoundingClientRect();
+      glow.flash(clock, 1);
       descent.dropAt(toMap(event.clientX - box.left, event.clientY - box.top));
       finishIfCalm();
       requestDraw();
@@ -611,6 +674,11 @@ export function showPlayground(
   function onCancel() {
     pressed = null;
     isDragging = false;
+  }
+
+  function onLeave() {
+    hand = null;
+    onCancel();
   }
 
   const resizing = new ResizeObserver(() => {
@@ -629,7 +697,8 @@ export function showPlayground(
   canvas.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onCancel);
+  window.addEventListener("pointercancel", onLeave);
+  document.documentElement.addEventListener("pointerleave", onLeave);
 
   return {
     /** The first call shows the view at once. Later calls fly to it. */
@@ -644,8 +713,9 @@ export function showPlayground(
       const before = settings;
       settings = next;
       if (next.descent !== before.descent) {
-        shapeGround();
         descent.change(next.descent);
+        shapeGround();
+        glow.flash(clock, 0.8);
       }
       if (next.training !== before.training) {
         // A new step size works on the network we have. Another shape needs a new start.
@@ -678,7 +748,8 @@ export function showPlayground(
       canvas.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("pointercancel", onLeave);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
     },
   };
 }

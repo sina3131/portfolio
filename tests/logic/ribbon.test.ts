@@ -22,7 +22,7 @@ describe("the red ribbon", () => {
   });
 
   test("goes from the dark colour to the bright one", () => {
-    const tones = createTones("#860a02", " #ff2413", "#ff6350");
+    const tones = createTones(["#860a02", " #ff2413", "#ff6350"]);
     expect(tones[0]).toBe("rgb(134 10 2)");
     expect(tones.at(-1)).toBe("rgb(255 99 80)");
   });
