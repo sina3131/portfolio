@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionLink } from "@/components/action";
 import { ToolList } from "@/components/tool-list";
+import { booking } from "@/content/contact";
 import { companies, experience, findCompany, findProject } from "@/content/experience";
 
 type Props = { params: Promise<{ company: string; project: string }> };
@@ -46,7 +47,10 @@ export default async function ProjectPage(props: Props) {
       <p className="text-[15px]">
         {experience.showsTitle} {project.shows}
       </p>
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap gap-3">
+        <ActionLink href={booking.href} look="strong">
+          {booking.label}
+        </ActionLink>
         <ActionLink href={`/experience/${company.id}/${next.id}`}>
           {experience.next}: {next.title}
         </ActionLink>

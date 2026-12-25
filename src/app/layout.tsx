@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { linkedIn } from "@/content/ending";
+import { linkedIn } from "@/content/contact";
 import { site } from "@/content/site";
 import "./globals.css";
 

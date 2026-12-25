@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ActionDownload, ActionLink } from "@/components/action";
 import { Portrait } from "@/components/portrait";
 import { Space } from "@/components/space";
-import { linkedIn } from "@/content/ending";
+import { booking, linkedIn } from "@/content/contact";
 import { cv, shortVersion } from "@/content/short-version";
 
 export const metadata: Metadata = {
@@ -17,12 +17,17 @@ export default function ShortVersion() {
       {/* The line fills the first screen, but the top of the photo shows that there is more. */}
       <section aria-labelledby="line" className="-mx-4 flex flex-col sm:-mx-16 lg:h-[calc(100svh-6.5rem)] lg:min-h-[34rem]">
         <div className="px-4 sm:px-16 lg:pt-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 id="line" className="text-2xl font-medium tracking-tight xl:text-3xl">
               {shortVersion.lineTitle}
             </h1>
-            {/* Somebody in a hurry gets the CV without scrolling. */}
-            <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
+            {/* Somebody in a hurry gets the CV or a call without scrolling. */}
+            <div className="flex gap-3">
+              <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
+              <ActionLink href={booking.href} look="strong">
+                {booking.label}
+              </ActionLink>
+            </div>
           </div>
           {/* The space shows how it works. Only somebody who wants less motion gets the text. */}
           <p className="mt-2 hidden max-w-xl motion-reduce:block">{shortVersion.lineHint}</p>
@@ -49,6 +54,9 @@ export default function ShortVersion() {
             ))}
           </ol>
           <div className="mt-2 flex flex-wrap gap-3">
+            <ActionLink href={booking.href} look="strong">
+              {booking.label}
+            </ActionLink>
             <ActionDownload file={cv}>{shortVersion.toCv}</ActionDownload>
             <ActionLink href={linkedIn}>{shortVersion.toLinkedIn}</ActionLink>
           </div>

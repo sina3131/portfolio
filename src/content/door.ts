@@ -16,7 +16,7 @@ export const door = {
 };
 
 export const landscape = {
-  text: "The dots are looking for the lowest valley, below the red ribbon. They can’t see it. They only feel the slope under their feet, and AI learns the same way. Drag to turn the map, click to drop a dot, and move closer to the ribbon to make it shine.",
+  text: "The dots are looking for the lowest valley, below the red ribbon. They can’t see it. They only feel the slope under their feet, and AI learns the same way.",
   step: "Step size",
   momentum: "Momentum",
   hills: "Hills",
