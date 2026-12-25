@@ -34,15 +34,8 @@ export const shortVersion = {
   tools:
     "Mostly Python, TypeScript, React, Next.js, FastAPI, PostgreSQL and Docker, with language models and search where they fit.",
 
-  lineTitle: "The line so far",
-  line: [
-    { when: "2026 to now", where: "Eggsplain", what: "Forward Deployed Engineer" },
-    { when: "2024 to 2026", where: "Substorm", what: "AI Engineer and Backend Engineer" },
-    { when: "2023 to 2024", where: "Substorm", what: "AI projects" },
-    { when: "2022 to 2024", where: "Nackademin", what: "Machine learning and Python" },
-    { when: "2021 to 2023", where: "Södertörn University", what: "Bachelor’s degree in economics" },
-    { when: "2019 to 2021", where: "Face2face Design & Communication", what: "Sales Team Leader" },
-  ],
+  lineTitle: "Where I have worked",
+  lineHint: "Every shape is a company. Drag the line to move it, and choose a company to fly in.",
 
   languages: "Swedish and Persian are native, English is fluent.",
   toStory: "Now take me underneath",

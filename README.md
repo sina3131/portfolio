@@ -17,6 +17,9 @@ Open http://localhost:3000.
 
 All text of the story is in `src/content`. Each scene has its own file in `src/content/scenes`.
 
+The companies and projects in the 3D space are in `src/content/experience.ts`. The space itself is
+in `src/space`: `forms.ts` has the shapes, `places.ts` says where they are.
+
 ## Change the documents in scene 4
 
 The search reads `src/content/documents.ts`. The word search runs in the browser. The scores for

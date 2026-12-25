@@ -32,7 +32,7 @@ test("the picture stays during a flip, and the back button works", async ({ page
 test("a recruiter finds the career line with one click", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Show me the surface" }).click();
-  await expect(page.getByText("Eggsplain")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Alisina Faramarzi/ })).toBeVisible();
 
   const download = page.waitForEvent("download");
@@ -40,7 +40,9 @@ test("a recruiter finds the career line with one click", async ({ page }) => {
   expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
 });
 
+const experience = ["", "/eggsplain", "/substorm", "/face2face", "/substorm/quality-checks", "/face2face/days"];
 const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath"].concat(
+  experience.map((rest) => `/experience${rest}`),
   [1, 2, 3, 4, 5, 6].flatMap((scene) => [`/scene/${scene}`, `/scene/${scene}/underneath`]),
 );
 for (const address of addresses) {
