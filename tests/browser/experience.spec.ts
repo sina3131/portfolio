@@ -79,6 +79,32 @@ test("the flight from the page into a company arrives", async ({ page }) => {
   await expect(page.getByRole("link", { name: /^An ad platform/ })).toBeVisible();
 });
 
+test("a hand shows how the line works, until the visitor has done it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "This one uses a mouse");
+  await page.goto("/short");
+  const hand = page.locator(".space-hand");
+  const isThere = () => hand.evaluate((element) => Number(getComputedStyle(element).opacity) > 0.9);
+  await expect.poll(isThere, { timeout: 15_000 }).toBe(true);
+  // It only shows. It never goes anywhere by itself.
+  await expect(hand).toHaveAttribute("data-down");
+  await expect(page).toHaveURL("/short");
+
+  // The visitor drags, so the hand makes room.
+  await page.mouse.move(640, 200);
+  await page.mouse.down();
+  await page.mouse.move(560, 200, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => hand.evaluate((element) => Number(element.style.opacity))).toBeLessThan(0.05);
+});
+
+test("somebody who wants less motion reads how it works", async ({ page }) => {
+  const hint = page.getByText("Drag the line to move it");
+  await page.goto("/short");
+  await expect(hint).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(hint).toBeVisible();
+});
+
 test("without 3D, the companies and projects are a list", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

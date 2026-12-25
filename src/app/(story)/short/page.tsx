@@ -24,9 +24,10 @@ export default function ShortVersion() {
             {/* Somebody in a hurry gets the CV without scrolling. */}
             <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
           </div>
-          <p className="mt-2 max-w-xl">{shortVersion.lineHint}</p>
+          {/* The space shows how it works. Only somebody who wants less motion gets the text. */}
+          <p className="mt-2 hidden max-w-xl motion-reduce:block">{shortVersion.lineHint}</p>
         </div>
-        <div className="relative h-[79svh] sm:h-[64svh] lg:h-auto lg:flex-1">
+        <div className="relative h-[85svh] sm:h-[64svh] lg:h-auto lg:flex-1">
           <Space level={{}} isEmbedded />
         </div>
       </section>

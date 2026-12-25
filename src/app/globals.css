@@ -118,6 +118,89 @@
   outline: 3px solid var(--ink);
 }
 
+/* The arrow says that a name is a door. A ring goes out from it, like from a button that waits. */
+.space-go {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: 0.15rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ground);
+  font-size: 0.85rem;
+  line-height: 1;
+  text-shadow: none;
+  vertical-align: middle;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.space-go::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--goal);
+  border-radius: 50%;
+  animation: call 2.6s ease-out infinite;
+}
+
+.group:is(:hover, :focus-visible) .space-go {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+@keyframes call {
+  from {
+    opacity: 1;
+  }
+  60%,
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+/* The hand that shows how the space works. Its fingertip is at 0, 0. */
+.space-hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 101;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.space-hand svg {
+  position: absolute;
+  top: -4px;
+  left: -22px;
+}
+
+.space-hand::before {
+  content: "";
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--goal);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.5s,
+    transform 0.5s;
+}
+
+.space-hand[data-down]::before {
+  opacity: 1;
+  transform: none;
+}
+
 /* The same names as a list, for as long as there is no 3D. It waits a moment, so that it
    doesn't flash by when the 3D starts quickly. */
 .space-list {
@@ -173,7 +256,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .space-panel,
-  .space-list {
+  .space-list,
+  .space-go::after {
     animation: none;
   }
 }

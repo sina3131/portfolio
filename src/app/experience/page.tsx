@@ -7,7 +7,8 @@ export default function Experience() {
   return (
     <>
       <h1 className="text-2xl font-medium tracking-tight xl:text-3xl">{experience.opening}</h1>
-      <p className="mt-2 text-balance">{experience.text}</p>
+      {/* The space shows how it works. Only somebody who wants less motion gets the text. */}
+      <p className="mt-2 hidden text-balance motion-reduce:block">{experience.text}</p>
     </>
   );
 }

@@ -13,6 +13,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { createForm, leans, type FormName, type Mark } from "./forms";
+import { getHandStep, roundTime, type Lessons } from "./guide";
 import { createShape, type Colours, type Shape } from "./marks";
 import { createFollower, nearestTurn } from "./motion";
 import { bestTurn, placeCompanies, placeProjects } from "./places";
@@ -31,6 +32,8 @@ type Settings = {
   isEmbedded: boolean;
   /** The name of a company or project, as an element on the page. */
   findLabel: (address: string) => HTMLElement | null;
+  /** The hand that shows how the space works. */
+  hand: HTMLElement;
   choose: (address: string) => void;
 };
 
@@ -42,6 +45,8 @@ type Node = {
   strength: ReturnType<typeof createFollower>;
   grow: ReturnType<typeof createFollower>;
   gather: ReturnType<typeof createFollower>;
+  /** When its heart started to beat the last time. */
+  beatAt: number;
 };
 type Company = Node & { id: string; projects: Node[]; tools: string[] };
 
@@ -49,6 +54,14 @@ const GROWN = 9;
 /** How big one mark is, for a shape of size 1. */
 const MARK = 0.024;
 const LOOK_AROUND = 0.0052;
+/** One heart after another beats, so that the shapes look alive. In seconds. */
+const BEAT_TIME = 1.5;
+const BEAT_PAUSE = 1.8;
+/** The hand comes back when the visitor has done nothing for this long. */
+const PATIENCE = 5;
+
+/** What the hand still has to show. It stops with everything that the visitor has done once. */
+const lessons: Lessons = { drag: true, choose: true };
 
 /** The address of a place in the space, like "substorm/live-voice". */
 export const toAddress = ({ company, project }: Level) => [company, project].filter(Boolean).join("/");
@@ -78,6 +91,11 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   let isVisible = true;
   let isLeaving = false;
   let pointedAt: string | null = null;
+  let nextBeat = 2;
+  let beatCount = 0;
+  let guideTime = -1.5;
+  let guideRound = 0;
+  let guidedTo: string | null = null;
 
   // The camera always looks at a middle, from an angle and a distance.
   const middle = { x: createFollower(0, 0.75), y: createFollower(0, 0.75), z: createFollower(0, 0.75) };
@@ -88,6 +106,10 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   const asideX = createFollower(0, 0.7);
   const asideY = createFollower(0, 0.7);
   const camerasOwn = [middle.x, middle.y, middle.z, turn, tilt, distance, asideX, asideY];
+
+  // The hand really turns the space, but it gives everything back.
+  const guideTurn = createFollower(0, 0.16);
+  const guideStrength = createFollower(0, 0.25);
 
   // ---- Building the space ----
 
@@ -105,6 +127,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       strength: createFollower(0, 0.35),
       grow: createFollower(1, 0.9),
       gather: createFollower(0, 1),
+      beatAt: -9,
     };
   }
 
@@ -345,6 +368,65 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     label.style.visibility = isShown && isInFront ? "visible" : "hidden";
   }
 
+  // ---- Showing how it works ----
+
+  const isMarked = ({ address }: Node) => address === (pointedAt ?? guidedTo);
+  const getPulse = ({ beatAt }: Node) => Math.min(1, (clock - beatAt) / BEAT_TIME);
+
+  /** Lets one heart beat, from the oldest job to the newest. */
+  function beat() {
+    if (clock < nextBeat) return;
+    nextBeat = clock + BEAT_PAUSE;
+    const nodes = nodesHere();
+    if (nodes.length && !guidedTo) nodes[nodes.length - 1 - (beatCount++ % nodes.length)].beatAt = clock;
+  }
+
+  /** The shape that the hand goes to in this round. It starts with the one in the middle. */
+  const findGoal = () => {
+    const nodes = nodesHere();
+    return nodes[(Math.floor(nodes.length / 2) + guideRound) % nodes.length] as Node | undefined;
+  };
+
+  /** Moves the hand on, or takes it away as soon as the visitor does something. */
+  function guide(passed: number) {
+    guideTime += passed;
+    const isNeeded = (lessons.drag || lessons.choose) && !pressed && !pointedAt && nodesHere().length > 0;
+    if (!isNeeded) guideTime = Math.min(guideTime, -PATIENCE);
+    if (guideTime > roundTime(lessons)) {
+      guideTime = 0;
+      guideRound++;
+    }
+    const step = getHandStep(guideTime, lessons);
+    guideStrength.target = isNeeded && guideTime > 0 ? step.strength : 0;
+    guideStrength.move(passed);
+    guideTurn.target = isNeeded ? -step.pull * pullWidth() * LOOK_AROUND : 0;
+    guideTurn.move(passed);
+
+    const goal = findGoal();
+    const wasGuidedTo = guidedTo;
+    guidedTo = isNeeded && goal && step.hasTapped && step.strength > 0.5 ? goal.address : null;
+    if (guidedTo && !wasGuidedTo) goal!.beatAt = clock;
+  }
+
+  const pullWidth = () => Math.min(95, width * 0.15);
+
+  /** Puts the hand on the screen. Its fingertip is the point that counts. */
+  function placeHand() {
+    const { hand: element } = settings;
+    element.style.opacity = String(guideStrength.value);
+    const goal = findGoal();
+    // While it goes away, it stays where it was.
+    if (!goal || guideTime < 0) return;
+    const step = getHandStep(guideTime, lessons);
+    seen.copy(goal.place).project(camera);
+    const start = { x: width * 0.63 + step.pull * pullWidth(), y: height * 0.52 };
+    const end = { x: ((seen.x + 1) / 2) * width, y: ((1 - seen.y) / 2) * height };
+    const x = start.x + (end.x - start.x) * step.arrived;
+    const y = start.y + (end.y - start.y) * step.arrived;
+    element.style.transform = `translate(${x}px, ${y}px) scale(${(step.isDown ? 0.86 : 1) * (isWide ? 1.25 : 1)})`;
+    element.toggleAttribute("data-down", step.isDown);
+  }
+
   function draw(time: number) {
     frame = 0;
     if (!width || !height || !isVisible) return;
@@ -357,10 +439,15 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       for (const one of allFollowers()) one.move(passed, faster);
     }
 
+    if (!isCalm) {
+      beat();
+      guide(passed);
+    }
+
     const [x, y, z] = [middle.x.value, middle.y.value, middle.z.value];
     const flat = Math.cos(tilt.value) * distance.value;
     // The camera sways a little, so that the depth is easy to see.
-    const angle = turn.value + (isCalm ? 0 : Math.sin(sway * 0.3) * (level.project ? 0.12 : 0.07));
+    const angle = turn.value + (isCalm ? 0 : Math.sin(sway * 0.3) * (level.project ? 0.12 : 0.07)) + guideTurn.value;
     camera.position.set(x + Math.sin(angle) * flat, y + Math.sin(tilt.value) * distance.value, z + Math.cos(angle) * flat);
     camera.lookAt(x, y, z);
     camera.setViewOffset(width, height, asideX.value * width, asideY.value * height, width, height);
@@ -381,13 +468,14 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     let pathStrength = 1;
     for (const node of companies) {
       const { shape, projects } = node;
-      const isPointed = pointedAt === node.address;
+      const isPointed = isMarked(node);
       const opened = (node.grow.value - 1) / (GROWN - 1);
       pathStrength = Math.min(pathStrength, 1 - Math.min(1, opened * 4));
       tell(shape, node.strength.value * (colours.isDark ? 0.85 : 1), isAtLine ? 0.32 : 0);
       shape.material.uniforms.grow.value = node.grow.value;
       shape.material.uniforms.gather.value = node.gather.value;
       shape.material.uniforms.opened.value = opened;
+      shape.material.uniforms.pulse.value = isAtLine ? getPulse(node) : 1;
       shape.material.uniforms.size.value = node.size * MARK * (1 + opened * 0.9) * (isPointed ? 1.4 : 1);
       shape.rotation.y = clock * (node.id === "face2face" ? 0 : 0.16);
       placeLabel(node, isAtLine && !isLeaving);
@@ -396,7 +484,8 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
         tell(one.shape, one.strength.value * (isChosen ? 0.8 : 0.62), 0.12);
         one.shape.material.uniforms.gather.value = one.gather.value;
         one.shape.material.uniforms.grow.value = one.grow.value;
-        one.shape.material.uniforms.size.value = one.size * MARK * (pointedAt === one.address ? 1.6 : 1);
+        one.shape.material.uniforms.pulse.value = level.project ? 1 : getPulse(one);
+        one.shape.material.uniforms.size.value = one.size * MARK * (isMarked(one) ? 1.6 : 1);
         one.shape.rotation.y = turn.value + Math.sin(clock * 0.35 + one.place.x) * 0.45;
         placeLabel(one, level.company === node.id && !level.project);
       }
@@ -412,6 +501,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
         word.material.opacity = strength.value * Math.min(1, Math.max(0.12, 0.6 - near * 0.22)) * Math.min(1, Math.max(0, (near + distance.value - 3) / 4));
       }
     }
+    placeHand();
     renderer.render(scene, camera);
     if (!isCalm) requestDraw();
   }
@@ -476,11 +566,14 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       const [across, down] = [event.clientX - pressed.x, event.clientY - pressed.y];
       if (Math.hypot(across, down) > 7) pressed.hasMoved = true;
       if (pressed.hasMoved) {
+        lessons.drag = false;
         const room = level.company ? Infinity : 0.75;
         turn.target = Math.min(room, Math.max(-room, pressed.turn - across * LOOK_AROUND));
         if (!isEmbedded) tilt.target = Math.min(1.1, Math.max(-0.7, pressed.tilt + down * LOOK_AROUND * 0.7));
       }
     } else if (event.pointerType === "mouse" && event.target === canvas) {
+      // Somebody who moves the mouse here is trying it out. The hand waits.
+      guideTime = -PATIENCE;
       mark(findNode(x, y)?.address ?? null);
     }
     if (isCalm) finish();
@@ -541,13 +634,16 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     /** Flies to another level. */
     go(next: Level) {
       if (toAddress(next) === toAddress(level)) return;
+      if (next.company) lessons.choose = false;
       level = next;
       isLeaving = false;
+      guideTime = -PATIENCE;
       pointedAt = null;
       aim();
     },
     /** Rushes into a company, just before the page changes. */
     leaveTo(company: string) {
+      lessons.choose = false;
       level = { company };
       aim();
       isLeaving = true;

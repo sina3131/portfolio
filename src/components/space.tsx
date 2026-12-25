@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { allTools, companies, experience, findCompany } from "@/content/experience";
 import type { Level, SpaceView } from "@/space/show-space";
+import { GuideHand } from "./guide-hand";
 
 const LEAVE_TIME = 900;
 const spaceCompanies = companies.map((company) => ({ ...company, tools: allTools(company) }));
@@ -22,6 +23,7 @@ type Props = {
 export function Space({ level, isEmbedded = false }: Props) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const handRef = useRef<HTMLDivElement>(null);
   const labels = useRef(new Map<string, HTMLElement>());
   const view = useRef<SpaceView | null>(null);
   const [is3D, setIs3D] = useState(false);
@@ -62,6 +64,7 @@ export function Space({ level, isEmbedded = false }: Props) {
             isDark: !isEmbedded,
           },
           findLabel: (address) => labels.current.get(address) ?? null,
+          hand: handRef.current!,
           choose: (address) => choose(address),
         });
         setIs3D(true);
@@ -116,7 +119,12 @@ export function Space({ level, isEmbedded = false }: Props) {
                   onBlur={() => view.current?.pointAt(null)}
                   className="space-label group"
                 >
-                  <span className="font-semibold text-balance underline-offset-4 group-hover:underline">{name}</span>
+                  <span className="font-semibold text-balance underline-offset-4 group-hover:underline">
+                    {name}{" "}
+                    <span aria-hidden className="space-go">
+                      →
+                    </span>
+                  </span>
                   <span className={`text-[14px] leading-snug text-balance ${company ? "hidden sm:inline" : ""}`}>
                     {more}
                     {when && <br />}
@@ -128,6 +136,7 @@ export function Space({ level, isEmbedded = false }: Props) {
           </ul>
         </nav>
       )}
+      <GuideHand ref={handRef} />
       {leaving && (
         <div
           data-side="underneath"

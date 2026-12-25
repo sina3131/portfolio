@@ -14,13 +14,16 @@ const vertexShader = /* glsl */ `
   attribute float seed;
   attribute float hot;
   attribute float along;
-  uniform float time, grow, gather, size, pixel, runs, lift, opened;
+  uniform float time, grow, gather, size, pixel, runs, lift, opened, pulse;
   uniform vec3 hand;
   varying float isHot;
   varying float light;
 
   void main() {
-    vec3 place = position * grow;
+    // The red heart beats, and the beat goes out through the shape as a red wave.
+    float wave = exp(-pow((length(position) - pulse * 2.1) * 4.5, 2.0)) * (1.0 - pulse);
+    float beat = exp(-pow(pulse * 7.0 - 0.8, 2.0));
+    vec3 place = position * grow * (1.0 + 0.16 * hot * beat + 0.07 * wave);
     // Before a shape has gathered, its marks float around it.
     float angle = seed * 61.0;
     vec3 away = vec3(cos(angle), sin(angle * 1.7), sin(angle));
@@ -40,12 +43,12 @@ const vertexShader = /* glsl */ `
 
     // A light runs along the line, from the first job to now.
     float run = runs * exp(-pow((fract(along - time * 0.11) - 0.5) * 34.0, 2.0));
-    isHot = max(hot, run);
+    isHot = max(max(hot, run), wave);
     float far = -seen.z;
     light = smoothstep(0.8, 3.0, far) * (1.0 - smoothstep(16.0, 34.0, far)) * (0.55 + 0.45 * seed) * (0.35 + 0.65 * late);
     // Inside a company the red heart would be in the way.
     light *= 1.0 - hot * opened;
-    gl_PointSize = clamp(size * (0.62 + 0.6 * seed + 0.45 * isHot) * pixel / far, 1.0, 0.017 * pixel);
+    gl_PointSize = clamp(size * (0.62 + 0.6 * seed + 0.45 * isHot + 0.5 * wave + 0.4 * hot * beat) * pixel / far, 1.0, 0.017 * pixel);
   }
 `;
 
@@ -96,6 +99,8 @@ export function createShape(marks: Mark[], { size, colours, along }: Options): S
       runs: { value: along ? 1 : 0 },
       lift: { value: 0 },
       opened: { value: 0 },
+      // From 0 to 1 during a beat. 1 is quiet.
+      pulse: { value: 1 },
       hand: { value: { x: 0, y: 0, z: 99 } },
       strength: { value: 1 },
       colour: { value: new Color(colours.mark) },
