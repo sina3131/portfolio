@@ -4,7 +4,7 @@ import { createGlow } from "./glow";
 import { createGlyphs } from "./glyphs";
 import { goals } from "./goals";
 import { heightAt, slopeAt, type DescentSettings, type Point } from "./landscape";
-import { createRibbon, createTones, pickTone, placePiece, sliceRibbon } from "./ribbon";
+import { createRibbon, createTones, pickTone, placePiece, tileRibbon } from "./ribbon";
 import { createNetwork, run, shareRight, train, type TrainingSettings } from "./network";
 
 export type View = "landscape" | "network";
@@ -239,26 +239,26 @@ export function showPlayground(
 
     if (surface > 0) {
       drawHalo(middle.x, middle.y, radius * (2.5 + 0.5 * shine), shine * surface);
-      for (const { corners, light, around } of sliceRibbon(clock, turn)) {
+      for (const { corners, light, around } of tileRibbon(clock, turn)) {
         // When a dot arrives, a wave of light runs once around the ribbon.
         const wave = ripples.reduce((sum, start) => {
           const share = (clock - start) / RIPPLE_TIME;
           // The shortest way around, so that the wave has no seam where the ribbon starts.
           const distance = Math.abs(((share * 2 * Math.PI - around + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-          return sum + 0.3 * Math.sin(share * Math.PI) * Math.exp(-distance * distance * 5);
+          return sum + 0.16 * Math.sin(share * Math.PI) * Math.exp(-distance * distance * 5);
         }, 0);
         brush.globalAlpha = surface;
         // The part that is closest to the visitor's hand shines the most.
         const [x1, y1] = [middle.x + corners[0].x * radius, middle.y + corners[0].y * radius];
         const touch = hand ? Math.exp(-(((hand.x - x1) ** 2 + (hand.y - y1) ** 2) / (radius * 0.75) ** 2)) : 0;
-        brush.fillStyle = pickTone(tones, light * (0.4 + 0.2 * shine) + 0.2 * shine + wave + 0.2 * touch);
+        brush.fillStyle = pickTone(tones, light * 0.92 - 0.2 + 0.12 * shine + wave + 0.12 * touch);
         brush.strokeStyle = brush.fillStyle;
         brush.lineWidth = 0.8;
         brush.beginPath();
         for (const { x, y } of corners) brush.lineTo(middle.x + x * radius, middle.y + y * radius);
         brush.closePath();
         brush.fill();
-        // A thin line in the same colour closes the gap to the next slice.
+        // A thin line in the same colour closes the gap to the next piece.
         brush.stroke();
       }
     }
@@ -462,6 +462,7 @@ export function showPlayground(
     for (const cell of findGoalCells(out)) {
       brush.fillRect(cell.x - cell.size / 2, cell.y - cell.size / 2, cell.size, cell.size);
     }
+    brush.fillStyle = style.goalHot;
     brush.font = `600 ${Math.max(14, size * 0.14)}px ${style.sans}`;
     brush.textBaseline = "middle";
     brush.fillText("The goal", left + size * 1.12, top + size / 2);

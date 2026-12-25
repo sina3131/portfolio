@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createTones, placePiece, sliceRibbon } from "@/playground/ribbon";
+import { createTones, placePiece, tileRibbon } from "@/playground/ribbon";
 
 describe("the red ribbon", () => {
   test("has no end: after one turn you are at the same place, on the other side", () => {
@@ -11,13 +11,17 @@ describe("the red ribbon", () => {
   });
 
   test("is drawn from the back to the front", () => {
-    const distances = sliceRibbon(500, 0.5).map(({ near }) => near);
+    const distances = tileRibbon(500, 0.5).map(({ near }) => near);
     expect(distances).toEqual([...distances].sort((a, b) => a - b));
   });
 
-  test("has no hard line in the light, not even where it closes", () => {
-    const slices = sliceRibbon(3200, 0.6).sort((a, b) => a.around - b.around);
-    const jumps = slices.map(({ light }, i) => Math.abs(light - slices.at(i - 1)!.light));
+  test("has the same light where it closes as next to it", () => {
+    const tiles = tileRibbon(3200, 0.6);
+    const angles = [...new Set(tiles.map(({ around }) => around))].sort((a, b) => a - b);
+    const brightest = angles.map((angle) =>
+      Math.max(...tiles.filter(({ around }) => around === angle).map(({ light }) => light)),
+    );
+    const jumps = brightest.map((light, i) => Math.abs(light - brightest.at(i - 1)!));
     expect(Math.max(...jumps)).toBeLessThan(0.08);
   });
 
