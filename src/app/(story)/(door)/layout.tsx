@@ -11,14 +11,14 @@ export default function DoorLayout({ children }: { children: React.ReactNode }) 
       </h1>
       <DoorPlayground />
       <div className="order-4 flex flex-col gap-5 lg:mt-6">
-        <p className="text-xl">{door.who}</p>
+        <p className="space-text text-xl">{door.who}</p>
         <div className="flex flex-wrap gap-3">
           <ActionLink href="/short">{door.toShortVersion}</ActionLink>
           <ActionLink href="/scene/1" look="strong">
             {door.toStory}
           </ActionLink>
         </div>
-        <div className="border-l-3 border-ink pl-4 lg:mt-3">{children}</div>
+        <div className="space-text border-l-3 border-ink pl-4 lg:mt-3">{children}</div>
       </div>
     </div>
   );

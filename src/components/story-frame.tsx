@@ -17,7 +17,8 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
   const isDoor = pathname === "/" || pathname === "/underneath";
   /** The short version has its own pictures, and uses the whole screen. */
   const isShort = pathname === "/short";
-  const side = pathname.endsWith("/underneath") ? "underneath" : "surface";
+  /** The front page is in space, so it is always dark. */
+  const side = isDoor || pathname.endsWith("/underneath") ? "underneath" : "surface";
 
   // After a move, the keyboard and the screen reader continue from the new text.
   const mainRef = useRef<HTMLElement>(null);
@@ -30,7 +31,7 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <Side name={side}>
-      <div className="flex min-h-svh flex-col px-4 sm:px-16">
+      <div className="relative isolate flex min-h-svh flex-col px-4 sm:px-16">
         <header className="relative z-10 -mx-1.5 flex flex-wrap items-center justify-between pt-3 text-base sm:-mx-2 sm:text-[17px] lg:pointer-events-none">
           <TopLink href="/">
             <span className="font-semibold">Alisina Faramarzi</span>

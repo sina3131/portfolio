@@ -1,10 +1,12 @@
-import { createBall } from "./ball";
+import type { Cosmos } from "@/cosmos/show-cosmos";
+import { createBall, createGlowBall } from "./ball";
 import { createDescent, FALL_TIME, placeOf, strengthOf, type DescentNews } from "./descent";
 import { createGlow } from "./glow";
 import { createGlyphs } from "./glyphs";
 import { goals } from "./goals";
-import { heightAt, slopeAt, type DescentSettings, type Point } from "./landscape";
+import { groundAt, heightAt, LAMP_HEIGHT, type DescentSettings, type Point } from "./landscape";
 import { createRibbon, createTones, pickTone, placePiece, tileRibbon } from "./ribbon";
+import { toStage, type Box as Frame } from "./stage";
 import { createNetwork, run, shareRight, train, type TrainingSettings } from "./network";
 
 export type View = "landscape" | "network";
@@ -15,13 +17,8 @@ const COLUMNS = 92;
 const ROWS = 58;
 const CHANGE_TIME = 1500;
 const TILE = 11;
-const PITCH = 0.88;
-/** How much higher the hills look than they are. */
-const RISE = 0.68;
 /** How many of its latest steps a dot leaves behind it. */
 const TRAIL = 24;
-/** How high the ribbon floats above the lowest place. */
-const LAMP_HEIGHT = 1.22;
 const RIPPLE_TIME = 1900;
 /** How often the numbers in the network change, and how long one round of work may take. */
 const NUMBERS_TIME = 90;
@@ -50,6 +47,8 @@ type Seat = { x: number; y: number; size: number; light: number };
  */
 export function showPlayground(
   canvas: HTMLCanvasElement,
+  /** The canvas for the universe, behind the other one. */
+  backdrop: HTMLCanvasElement,
   settings: PlaygroundSettings,
   tell: (news: News) => void,
 ) {
@@ -84,13 +83,16 @@ export function showPlayground(
   let lastTime = 0;
   let lastNews = 0;
   let turn = 0.5;
-  const dot = createBall("#ffffff", "#f2f6f3", "#8ea398");
+  const dot = createBall("#ffffff", "#f1fff7", "#8fe0b4");
+  const dotGlow = createGlowBall("#a9ffd0");
   const ribbon = createRibbon();
   let tones: string[] = [];
   let litNear: string[] = [];
   let litFar: string[] = [];
   let isPaused = false;
   let isVisible = true;
+  /** The universe behind this picture. It loads later, and some browsers can't show it. */
+  let cosmos: Cosmos | null = null;
 
   // How far we have come from the landscape (0) to the network (1).
   let progress = 0;
@@ -112,35 +114,12 @@ export function showPlayground(
 
   function shapeGround() {
     const { hills } = settings.descent;
-    const { lowest } = descent;
-    const lamp = heightAt(lowest.x, lowest.y, hills) + LAMP_HEIGHT * 0.6;
-    for (const mark of marks) {
-      mark.height = heightAt(mark.x, mark.y, hills);
-      const slope = slopeAt(mark.x, mark.y, hills);
-      // Light falls in from one side, and deep places are darker.
-      const light = 0.42 - 0.24 * slope.x + 0.2 * slope.y;
-      mark.shade = Math.min(1, Math.max(0.1, 1 - light - 0.3 * mark.height));
-      // Ground that faces the ribbon gets more of its light, and so does ground that is close.
-      const [x, y, up] = [lowest.x - mark.x, lowest.y - mark.y, lamp - mark.height];
-      const distance = Math.hypot(x, y, up);
-      const facing = (up - x * slope.x - y * slope.y) / (distance * Math.hypot(slope.x, slope.y, 1));
-      mark.lit = Math.max(0, facing) * Math.min(1, (0.62 / distance) ** 2.6);
-    }
+    for (const mark of marks) Object.assign(mark, groundAt(mark.x, mark.y, hills, descent.lowest));
+    cosmos?.shapeGround(hills, descent.lowest);
   }
 
   /** From a place on the map to a place on the screen. */
-  function toScreen(x: number, y: number, up: number) {
-    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-    const across = x * cos - y * sin;
-    const away = x * sin + y * cos;
-    const depth = 3.6 + away * Math.cos(PITCH) - up * RISE * Math.sin(PITCH);
-    const zoom = (Math.min(width * 0.78, height * 1.2) * 1.62) / depth;
-    return {
-      x: width * 0.52 + across * zoom,
-      y: height * 0.52 - (away * Math.sin(PITCH) + up * RISE * Math.cos(PITCH)) * zoom,
-      zoom,
-    };
-  }
+  const toScreen = (x: number, y: number, up: number) => toStage({ width, height }, turn, x, y, up);
 
   /** The place on the map that is closest to a place on the screen. */
   function toMap(screenX: number, screenY: number): Point {
@@ -158,7 +137,7 @@ export function showPlayground(
     toScreen(x, y, heightAt(x, y, settings.descent.hills) + above);
 
   function drawRunners(style: Colours, strength: number) {
-    const radius = Math.max(4.2, height / 98);
+    const radius = Math.max(3.4, height / 125);
     const shown = descent.runners.filter(({ age }) => age > 0);
     brush.lineJoin = brush.lineCap = "round";
 
@@ -176,9 +155,9 @@ export function showPlayground(
       const start = steps[0] ?? now;
       const isGoing = Math.min(1, Math.hypot(now.x - start.x, now.y - start.y) / 0.3) ** 2;
       const visible = strengthOf(runner) * strength * isGoing;
-      // The trail gets thinner and weaker backwards. A light line below keeps it clear of the blocks.
-      drawTrail(places, radius * 1.05, style.edge, 0.9 * visible);
-      drawTrail(places, radius * 0.5, style.block, visible);
+      // The trail gets thinner and weaker backwards: a white line inside a soft green one.
+      drawTrail(places, radius * 1.5, style.letter, 0.28 * visible);
+      drawTrail(places, radius * 0.4, style.bright, 0.95 * visible);
     }
 
     for (const runner of shown) {
@@ -190,14 +169,10 @@ export function showPlayground(
       const { x, y } = onGround(at, 0.6 * fall * fall);
       const size = radius * (runner.isYours ? 1.55 : 1) * (ground.zoom / toScreen(0, 0, 0).zoom);
       const visible = strengthOf(runner) * strength;
-      drawShadow(ground.x, ground.y, size, visible * (1 - 0.6 * fall));
+      brush.globalAlpha = 0.75 * visible;
+      dotGlow(brush, x, y - size * 0.4, size * 3.4);
       brush.globalAlpha = visible;
-      dot(brush, x, y - size * 0.75, size);
-      brush.strokeStyle = style.block;
-      brush.lineWidth = Math.max(1, size * 0.16);
-      brush.beginPath();
-      brush.arc(x, y - size * 0.75, size, 0, 7);
-      brush.stroke();
+      dot(brush, x, y - size * 0.4, size);
     }
     brush.globalAlpha = 1;
   }
@@ -218,14 +193,6 @@ export function showPlayground(
       for (let i = from + 1; i <= to; i++) brush.lineTo(places[i].x, places[i].y);
       brush.stroke();
     }
-  }
-
-  function drawShadow(x: number, y: number, size: number, strength: number) {
-    brush.globalAlpha = 0.4 * strength;
-    brush.fillStyle = colours.block;
-    brush.beginPath();
-    brush.ellipse(x + size * 0.35, y + size * 0.25, size * 1.15, size * 0.55, 0, 0, 7);
-    brush.fill();
   }
 
   /**
@@ -265,7 +232,7 @@ export function showPlayground(
 
     if (boxes) {
       const cells = findGoalCells(boxes.out);
-      brush.fillStyle = colours.goal;
+      brush.fillStyle = colours.goalBright;
       brush.globalAlpha = 1 - surface;
       for (const piece of ribbon) {
         const { x, y, near } = placePiece(piece, clock, turn);
@@ -457,7 +424,7 @@ export function showPlayground(
     const isFilled = goals[settings.training.picture];
     const { x: left, y: top, size } = placeGoal(out);
     drawHalo(left + size / 2, top + size / 2, size * 0.95, shine * strength * 0.7);
-    brush.fillStyle = style.goal;
+    brush.fillStyle = style.goalBright;
     brush.globalAlpha = strength;
     for (const cell of findGoalCells(out)) {
       brush.fillRect(cell.x - cell.size / 2, cell.y - cell.size / 2, cell.size, cell.size);
@@ -484,20 +451,20 @@ export function showPlayground(
 
   // ---- Both together ----
 
-  type Colours = Record<"block" | "far" | "edge" | "goal" | "goalDark" | "goalBright" | "goalHot" | "letter" | "bright" | "sans", string>;
+  type Colours = Record<"block" | "far" | "goal" | "goalDark" | "goalBright" | "goalHot" | "letter" | "bright" | "ground" | "sans", string>;
 
   function readColours(): Colours {
     const style = getComputedStyle(canvas);
     return {
-      block: style.getPropertyValue("--picture-block"),
+      block: style.getPropertyValue("--picture-letter"),
       far: style.getPropertyValue("--picture-far"),
-      edge: style.getPropertyValue("--picture-edge"),
       goal: style.getPropertyValue("--picture-goal"),
       goalDark: style.getPropertyValue("--picture-goal-dark"),
       goalBright: style.getPropertyValue("--picture-goal-bright"),
       goalHot: style.getPropertyValue("--picture-goal-hot"),
       letter: style.getPropertyValue("--picture-letter"),
       bright: style.getPropertyValue("--picture-bright"),
+      ground: style.getPropertyValue("--picture-ground"),
       sans: style.fontFamily,
     };
   }
@@ -529,6 +496,8 @@ export function showPlayground(
   }
 
   function drawMarks() {
+    // The universe has its own landscape, with many more lights.
+    if (cosmos && progress === 0) return;
     const isMoving = progress > 0 && progress < 1;
     brush.fillStyle = colours.block;
     if (progress === 1) {
@@ -536,6 +505,8 @@ export function showPlayground(
       return;
     }
     const cell = 2.9 / COLUMNS;
+    // The marks take over from the landscape in the universe.
+    brush.globalAlpha = cosmos ? Math.min(1, progress * 6) : 1;
     marks.forEach((mark, i) => {
       const { x, y, zoom } = toScreen(mark.x, mark.y, mark.height);
       const fade = Math.min(1, Math.max(0, (1.4 - Math.hypot(mark.x, mark.y)) * 3.2));
@@ -557,9 +528,23 @@ export function showPlayground(
         if (seat) stamp(brush, seat.light, nowX, nowY, seat.size);
       } else {
         brush.fillStyle = colours.block;
-        brush.fillRect(nowX - size / 2, nowY - size / 2, size, size);
+        const small = size * 0.6;
+        brush.fillRect(nowX - small / 2, nowY - small / 2, small, small);
       }
     });
+    brush.globalAlpha = 1;
+  }
+
+  /** Dark glass behind the numbers, so that the stars don't mix with them. */
+  function drawGlass({ layers, out }: ReturnType<typeof placeBoxes>, strength: number) {
+    brush.fillStyle = colours.ground;
+    brush.globalAlpha = 0.78 * strength;
+    for (const { x, y, size } of [...layers.flat(), out]) {
+      brush.beginPath();
+      brush.roundRect(x - size / 2 - 3, y - size / 2 - 3, size + 6, size + 6, 5);
+      brush.fill();
+    }
+    brush.globalAlpha = 1;
   }
 
   function learn(milliseconds: number) {
@@ -592,6 +577,10 @@ export function showPlayground(
       if (progress > 0) learn(passed);
     }
 
+    ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
+    const waves = ripples.map((start) => (clock - start) / RIPPLE_TIME);
+    cosmos?.draw({ clock, progress, turn, shine, waves });
+
     brush.clearRect(0, 0, width, height);
     const boxes = progress > 0 ? placeBoxes() : null;
     if (boxes) {
@@ -602,9 +591,9 @@ export function showPlayground(
       }
       const strength = Math.max(0, progress * 2.5 - 1.5);
       drawConnections(boxes, colours, strength);
+      drawGlass(boxes, strength);
     }
     drawMarks();
-    ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
     if (progress < 0.25) drawGoalLines(1 - progress * 4);
     if (boxes) drawGoal(boxes.out, colours, Math.max(0, progress * 5 - 4));
     if (progress < 0.4) drawRunners(colours, 1 - progress * 2.5);
@@ -684,8 +673,15 @@ export function showPlayground(
 
   const resizing = new ResizeObserver(() => {
     measure();
+    cosmos?.fit(findBox());
     requestDraw();
   });
+  /** Where this canvas is on the page, for the universe behind it. */
+  function findBox(): Frame {
+    const [own, behind] = [canvas.getBoundingClientRect(), backdrop.getBoundingClientRect()];
+    return { left: own.left - behind.left, top: own.top - behind.top, width, height };
+  }
+
   const watching = new IntersectionObserver(([entry]) => {
     isVisible = entry.isIntersecting;
     lastTime = 0;
@@ -694,6 +690,7 @@ export function showPlayground(
   shapeGround();
   finishIfCalm();
   resizing.observe(canvas);
+  resizing.observe(backdrop);
   watching.observe(canvas);
   canvas.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove);
@@ -702,6 +699,13 @@ export function showPlayground(
   document.documentElement.addEventListener("pointerleave", onLeave);
 
   return {
+    /** From now on, this picture and the universe are drawn together. */
+    addCosmos(next: Cosmos) {
+      cosmos = next;
+      cosmos.fit(findBox());
+      shapeGround();
+      requestDraw();
+    },
     /** The first call shows the view at once. Later calls fly to it. */
     showView(view: View) {
       const isFirst = goal === null;
@@ -743,6 +747,7 @@ export function showPlayground(
     },
     stop() {
       isVisible = false;
+      cosmos?.stop();
       cancelAnimationFrame(frame);
       resizing.disconnect();
       watching.disconnect();
