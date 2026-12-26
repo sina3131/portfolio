@@ -16,7 +16,6 @@ import { createJupiter, JUPITER_REACH } from "./jupiter";
 import { createMoon } from "./moon";
 import { createNeutronStars } from "./neutron-stars";
 import { NOISE } from "./paint";
-import { createWebb } from "./webb";
 import { createClouds, createStarPainter, createStars, FAR, type Star } from "./stars";
 
 /** A place on the sky, in this direction. */
@@ -120,8 +119,8 @@ type Wonder = {
   /** For something that is painted in parts. It stays hidden until it is finished. */
   isReady?: () => boolean;
   dispose?: () => void;
-  wide: { at: Vector3; size: number };
-  tall?: { at: Vector3; size: number };
+  at: Vector3;
+  size: number;
 };
 const TRAIL = 44;
 
@@ -180,16 +179,18 @@ export function createSky(renderer: WebGLRenderer, ground: string, font: string)
   ].map(({ one, way, size, lean }) => createConstellation(one, way, size, lean, font));
   for (const { stars, group: name } of drawn) group.add(toPoints(stars, -7), name);
 
-  // Things that move. Each one has a place for a wide screen, and some have one for a phone.
+  // Things that move. A phone has no room for them.
   const wonders: Wonder[] = [
-    { ...createJupiter(renderer, -5), wide: { at: onSky(0.5, -0.33, -1, 46), size: 2.3 * JUPITER_REACH } },
-    { ...createWebb(-4), wide: { at: onSky(-0.17, 0.115, -1, 46), size: 2.6 }, tall: { at: onSky(0.06, -0.085, -1, 46), size: 1.5 } },
-    { ...createNeutronStars(-5), wide: { at: onSky(0.24, -0.4, -1, 46), size: 5 } },
+    { ...createJupiter(renderer, -5), at: onSky(0.5, -0.33, -1, 46), size: 2.3 * JUPITER_REACH },
+    { ...createNeutronStars(-5), at: onSky(0.24, -0.4, -1, 46), size: 5 },
   ];
-  for (const { sheet } of wonders) group.add(sheet);
-  /** What there is room for on this screen. */
-  const shown = new Map<Mesh, boolean>();
-  const isReady = () => moon.isReady() && wonders.every((one) => !shown.get(one.sheet) || !one.isReady || one.isReady());
+  for (const { sheet, at, size } of wonders) {
+    sheet.position.copy(at);
+    sheet.scale.setScalar(size);
+    group.add(sheet);
+  }
+  let hasWonders = true;
+  const isReady = () => moon.isReady() && (!hasWonders || wonders.every((one) => one.isReady?.() ?? true));
 
   // One shooting star, that is used again and again.
   const trail = toPoints(
@@ -238,13 +239,8 @@ export function createSky(renderer: WebGLRenderer, ground: string, font: string)
       moon.sheet.position.copy(at);
       moon.sheet.scale.setScalar(radius * 1.5);
       moonSize = radius;
-      for (const { sheet, wide, tall } of wonders) {
-        const stand = isTall ? tall : wide;
-        shown.set(sheet, Boolean(stand));
-        if (!stand) continue;
-        sheet.position.copy(stand.at);
-        sheet.scale.setScalar(stand.size);
-      }
+      hasWonders = !isTall;
+      for (const { sheet } of wonders) sheet.visible = false;
     },
     /** Call it once for every frame. The sky comes along with the camera, because it is so far away. */
     update(time: number, camera: PerspectiveCamera, ratio: number, strength: number, pixel: number) {
@@ -254,10 +250,7 @@ export function createSky(renderer: WebGLRenderer, ground: string, font: string)
       group.position.copy(camera.position).multiplyScalar(0.92);
       galaxies.forEach((galaxy, i) => (galaxy.rotation.y = time * (i % 2 ? -0.02 : 0.025)));
       for (const { sheet, update, isReady: isPainted } of wonders) {
-        if (!shown.get(sheet)) {
-          sheet.visible = false;
-          continue;
-        }
+        if (!hasWonders) break;
         sheet.quaternion.copy(camera.quaternion);
         update(time);
         sheet.visible = isPainted?.() ?? true;
