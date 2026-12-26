@@ -4,24 +4,24 @@ import { findEmptyPhrases } from "@/demos/comment-filter";
 import { findAnswer } from "@/demos/find-answer";
 import { learn, newProfile } from "@/demos/writing-profile";
 
-describe("the assistant in scene 5", () => {
+describe("the assistant in step 5", () => {
   const ask = (...repairs: Repair[]) => askAssistant(new Set(repairs));
 
-  test("believes the old price list at first", () => {
+  test("believes the old air manual at first", () => {
     expect(ask().answer).toContain("five");
   });
 
   test.each<Repair>(["removeOld", "newestWins"])("is right after one repair: %s", (repair) => {
-    expect(ask(repair)).toMatchObject({ answer: "You have three free days.", isCorrect: true });
+    expect(ask(repair)).toMatchObject({ answer: "You have three hours of air.", isCorrect: true });
   });
 
-  test("sends doubtful questions to Karin, and the test still fails", () => {
+  test("sends doubtful questions to Mira, and the test still fails", () => {
     expect(ask("admitDoubt", "runTest")).toMatchObject({ isUnsure: true, test: "failed" });
   });
 
   test("shows which document it used", () => {
-    expect(ask("showSource").source).toContain("2024");
-    expect(ask("showSource", "newestWins").source).toContain("2026");
+    expect(ask("showSource").source).toContain("2030");
+    expect(ask("showSource", "newestWins").source).toContain("2032");
   });
 });
 

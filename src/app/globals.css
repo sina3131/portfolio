@@ -1,45 +1,10 @@
 @import "tailwindcss";
 
-/* Telling the browser that these are colours lets it fade from one to the other. */
-@property --ground {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #dfe6e1;
-}
-
-@property --ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #12251c;
-}
-
-/* Each side of the site has its own colours, but the names are the same.
-   A component asks for "ground" or "ink" and gets the right one for the
-   side it stands on. */
-[data-side="surface"] {
-  --ground: #dfe6e1;
-  --ink: #12251c;
-  --goal: #b0122e;
-}
-
-[data-side="underneath"] {
+/* The whole site is in space, so it is always dark. */
+:root {
   --ground: #07140e;
   --ink: #b9f3cb;
   --goal: #f25571;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-side] {
-    transition:
-      --ground 0.8s,
-      --ink 0.8s;
-  }
-}
-
-/* The picture shows both sides at once during a flip, so its colours do not change. */
-:root {
-  --picture-block: #12251c;
-  --picture-lens: #0d5a34;
   --picture-letter: #7fe0a0;
   --picture-bright: #d9ffe4;
   --picture-far: #3f8f66;
@@ -50,6 +15,7 @@
   --picture-sun: #ff9420;
   --picture-sun-bright: #ffc65c;
   --picture-sun-hot: #fff0c4;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -59,16 +25,6 @@
   --color-goal: var(--goal);
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
   --font-mono: var(--font-geist-mono), Menlo, monospace;
-}
-
-/* Moves the dot along its route in scene 3. */
-@keyframes travel {
-  from {
-    offset-distance: 0%;
-  }
-  to {
-    offset-distance: 100%;
-  }
 }
 
 /* A thin line with a round handle that is big enough for a thumb. */
@@ -283,5 +239,28 @@
   .space-list,
   .space-go::after {
     animation: none;
+  }
+}
+
+/* The text of the mission stands in front of the stars. On a wide screen, a soft shadow behind it keeps it readable. */
+.ship-shade {
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ground) 85%, transparent), transparent 5.5rem),
+    linear-gradient(
+      to right,
+      var(--ground) 0%,
+      color-mix(in srgb, var(--ground) 93%, transparent) 32%,
+      color-mix(in srgb, var(--ground) 60%, transparent) 42%,
+      transparent 56%
+    );
+}
+
+/* On a phone, the ship stays at the top, so that a choice below it can be seen in it. */
+@media (max-width: 63.99rem) {
+  .ship-window {
+    mask-image: linear-gradient(to bottom, black calc(100% - 1.25rem), transparent);
+  }
+  html:has(.ship-window) {
+    scroll-padding-top: 38svh;
   }
 }

@@ -1,5 +1,15 @@
 export type Part = "extension" | "web" | "api" | "jobs" | "memory" | "ai" | "model";
 
+export const partNames: Record<Part, string> = {
+  extension: "Extension",
+  web: "Web app",
+  api: "API",
+  jobs: "Jobs",
+  memory: "Memory",
+  ai: "AI service",
+  model: "Model",
+};
+
 export const linkedInAssist = {
   name: "LinkedIn Assist",
   surface: {

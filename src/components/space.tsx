@@ -139,7 +139,6 @@ export function Space({ level, isEmbedded = false }: Props) {
       <GuideHand ref={handRef} />
       {leaving && (
         <div
-          data-side="underneath"
           className="space-door fixed inset-0 z-50 bg-ground"
           style={{ "--x": `${leaving.x}px`, "--y": `${leaving.y}px` } as React.CSSProperties}
         />

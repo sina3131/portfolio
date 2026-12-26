@@ -62,9 +62,9 @@ export const answers: Answer[] = [
   {
     question: "Can AI run without sending our data away?",
     answer:
-      "Yes. An open model can run on your own server. It takes more work to run, and the answers need testing. Scene 3 shows the choice.",
+      "Yes. An open model can run on your own server. It takes more work to run, and the answers need testing. Step 3 of the mission shows the choice.",
     alsoAsked: "private privacy on-premise local gdpr secure security cloud server llm documents",
-    link: { href: "/scene/3", label: "Go to scene 3" },
+    link: { href: "/mission/3", label: "Go to step 3" },
   },
   {
     question: "Which technologies do you use?",

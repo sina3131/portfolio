@@ -1,103 +1,103 @@
-/** The invented documents of Nordhamn Freight. The search in scene 4 reads these. */
+/** The invented manuals on board the Small Step. The search in step 4 reads these. */
 export type Document = { title: string; year: number; paragraphs: string[][] };
 
 /** Every inner list is one paragraph, and every line is one sentence. */
 export const documents: Document[] = [
   {
-    title: "Price list",
-    year: 2026,
+    title: "Air manual",
+    year: 2032,
     paragraphs: [
       [
-        "You do not pay for the first three days of storage.",
-        "After that, the fee is 45 kronor per pallet and day.",
-        "The first day is the day the goods arrive.",
+        "If the air cleaner stops, the air behind a closed door is safe for three hours.",
+        "After that, put on your mask and leave.",
+        "The danger is too much carbon dioxide, not too little oxygen.",
       ],
       [
-        "After 60 days, goods are moved to the outer warehouse.",
-        "The owner pays for the transport.",
+        "Change the filters every 90 days.",
+        "Old filters go in the recycling locker.",
       ],
     ],
   },
   {
-    title: "Price list",
-    year: 2024,
+    title: "Air manual",
+    year: 2030,
     paragraphs: [
       [
-        "You do not pay for the first five days of storage.",
-        "After that, the fee is 30 kronor per pallet and day.",
+        "If the air cleaner stops, the air behind a closed door is safe for five hours.",
+        "After that, put on your mask and leave.",
       ],
     ],
   },
   {
-    title: "Contract N-204",
-    year: 2025,
+    title: "Cabin list",
+    year: 2032,
     paragraphs: [
       [
-        "N-204, Bergs Furniture.",
-        "Sofas and tables by sea from Gdansk.",
-        "Valid until December 2027.",
+        "K-204, green door, deck two.",
+        "Two beds and one window.",
+        "The blanket is new.",
       ],
       [
-        "N-204, special terms.",
-        "Saturdays and Sundays are not counted.",
-        "Invoices are sent once a month.",
-      ],
-    ],
-  },
-  {
-    title: "Contract N-117",
-    year: 2025,
-    paragraphs: [
-      [
-        "N-117, Vik Paper Mill.",
-        "Paper rolls by rail, twice a week.",
-        "The rolls must be kept dry.",
+        "K-204, special rules.",
+        "Half the normal size, so cut every time limit in half.",
+        "Inspected once a month.",
       ],
     ],
   },
   {
-    title: "Damaged goods",
-    year: 2025,
+    title: "Engine manual",
+    year: 2031,
     paragraphs: [
       [
-        "Take photos before you move damaged goods.",
-        "Send them to customer service within seven days.",
-        "We answer every claim in writing.",
+        "Cool the pumps before you start the engines.",
+        "Never start with a closed valve.",
+        "Check the pressure twice.",
       ],
     ],
   },
   {
-    title: "Opening hours",
-    year: 2026,
+    title: "Spacesuits",
+    year: 2032,
     paragraphs: [
       [
-        "The terminal is open from 06:00 to 18:00 on weekdays.",
-        "At night, drivers use the north gate.",
-        "Call the gate before you arrive.",
+        "Two people check every suit.",
+        "Look at the gloves first, because they wear out first.",
+        "Write down every scratch.",
       ],
     ],
   },
   {
-    title: "Dangerous goods",
-    year: 2025,
+    title: "Kitchen rules",
+    year: 2032,
     paragraphs: [
       [
-        "Batteries, paint and gas need a safety form.",
-        "Without the form, we cannot receive the goods.",
+        "No bread on board, because crumbs float into the machines.",
+        "Tortillas are fine.",
+        "Clean the coffee machine on Fridays.",
       ],
     ],
   },
   {
-    title: "Staff parking",
-    year: 2023,
+    title: "Solar storms",
+    year: 2031,
     paragraphs: [
       [
-        "Staff park behind the office.",
-        "Visitors can park by the main entrance for two hours.",
+        "When the alarm sounds, everybody moves behind the water tanks.",
+        "Stay there until the captain calls.",
+      ],
+    ],
+  },
+  {
+    title: "Laundry",
+    year: 2029,
+    paragraphs: [
+      [
+        "There is no washing machine on board.",
+        "Pack enough socks for the whole trip.",
       ],
     ],
   },
 ];
 
 export const question =
-  "How long can we leave our stuff with you before it costs money? Contract N-204.";
+  "The ventilation is broken. How long can we breathe in here? Cabin K-204.";

@@ -5,6 +5,7 @@ import { answers, ask, type Answer } from "@/content/answers";
 import { linkedIn } from "@/content/contact";
 import { askModel } from "@/demos/ask-model";
 import { findAnswer } from "@/demos/find-answer";
+import { tell } from "@/ship/news";
 import { ActionButton, ActionLink } from "./action";
 import { TextField } from "./text-field";
 
@@ -24,6 +25,7 @@ export function AskAlisina({ hasModel }: { hasModel: boolean }) {
   async function find() {
     if (!question.trim()) return;
     const mine = ++latest.current;
+    tell({ kind: "question" });
     if (!hasModel) return setFound({ answer: findAnswer(question) });
 
     setFound("looking");
@@ -38,6 +40,7 @@ export function AskAlisina({ hasModel }: { hasModel: boolean }) {
 
   function pick(answer: Answer) {
     latest.current++;
+    tell({ kind: "question" });
     setFound({ answer });
   }
 

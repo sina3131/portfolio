@@ -22,12 +22,12 @@ export const shortVersion = {
   ],
 
   problemsTitle: "Do you recognise one of these?",
-  problemsHint: "Each one is a scene where you can try things out.",
+  problemsHint: "Each one is a step of the mission, where you can try things out.",
   problems: [
-    { text: "The answer is in a document somewhere, but nobody finds it.", scene: 4 },
-    { text: "Everyone wants AI, and nobody has said what for.", scene: 2 },
-    { text: "The data may not leave the building.", scene: 3 },
-    { text: "It worked in the demo, but not on Monday.", scene: 5 },
+    { text: "The answer is in a document somewhere, but nobody finds it.", step: 4 },
+    { text: "Everyone wants AI, and nobody has said what for.", step: 2 },
+    { text: "The data may not leave the building.", step: 3 },
+    { text: "It worked in the demo, but not on Monday.", step: 5 },
   ],
 
   toolsTitle: "What I build with",
@@ -38,7 +38,7 @@ export const shortVersion = {
   lineHint: "Every shape is a company. Drag the line to move it, and choose a company to fly in.",
 
   languages: "Swedish and Persian are native, English is fluent.",
-  toStory: "Now watch me solve a problem",
+  toStory: "Build a starship with me",
   toProject: "See LinkedIn Assist",
   toCv: "Download my CV (PDF)",
   toCvQuick: "My CV",

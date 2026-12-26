@@ -7,7 +7,7 @@ import { linkedInAssist } from "@/content/linkedin-assist";
 const { underneath } = linkedInAssist;
 
 export const metadata: Metadata = {
-  title: `${linkedInAssist.name}, underneath`,
+  title: `${linkedInAssist.name}, from the inside`,
   description: underneath.description,
 };
 
@@ -37,7 +37,7 @@ export default function LinkedInAssistUnderneath() {
       </section>
       <p>{underneath.builtWith}</p>
       <ActionLink href="/linkedin-assist" look="strong">
-        Back to the surface
+        Close the robot
       </ActionLink>
     </div>
   );

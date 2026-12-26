@@ -70,7 +70,7 @@ export default function ShortVersion() {
           <p>{shortVersion.tools}</p>
           <p>{shortVersion.languages}</p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <ActionLink href="/scene/1" look="strong">
+            <ActionLink href="/mission/1" look="strong">
               {shortVersion.toStory}
             </ActionLink>
             <ActionLink href="/linkedin-assist">{shortVersion.toProject}</ActionLink>
@@ -80,10 +80,10 @@ export default function ShortVersion() {
           <h2 className="font-semibold">{shortVersion.problemsTitle}</h2>
           <p>{shortVersion.problemsHint}</p>
           <ul className="flex flex-col gap-3">
-            {shortVersion.problems.map(({ text, scene }) => (
-              <li key={scene}>
+            {shortVersion.problems.map(({ text, step }) => (
+              <li key={step}>
                 <Link
-                  href={`/scene/${scene}`}
+                  href={`/mission/${step}`}
                   className="font-medium underline underline-offset-4 outline-offset-2 focus-visible:outline-3"
                 >
                   {text}

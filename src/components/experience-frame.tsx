@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { experience, findCompany } from "@/content/experience";
-import { Side } from "./side";
 import { Space } from "./space";
 
 /**
@@ -43,8 +42,7 @@ export function ExperienceFrame({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Side name="underneath">
-      <div className="relative h-svh overflow-hidden">
+    <div className="relative h-svh overflow-hidden">
         <Space level={{ company: companyId, project }} />
         <header className="pointer-events-none relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 pt-3 sm:px-10 sm:pt-5">
           <nav aria-label="Back" className="flex flex-wrap items-center gap-2">
@@ -66,8 +64,7 @@ export function ExperienceFrame({ children }: { children: React.ReactNode }) {
         >
           {children}
         </main>
-      </div>
-    </Side>
+    </div>
   );
 }
 
