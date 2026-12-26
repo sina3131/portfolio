@@ -288,6 +288,16 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     earth.peek()?.update(time);
   }
 
+  let preparing = 0;
+  /** Mars takes a while to paint. It starts one step early and leaves long breaks, so that the arrival is quick. */
+  function prepareMars() {
+    preparing = 0;
+    if (isStopped || view.step !== LAST_STEP - 1 || mars().isReady()) return;
+    mars().paint();
+    mars().root.visible = false;
+    preparing = window.setTimeout(prepareMars, 200);
+  }
+
   /** The light needs sharp shadows where we look, so they cover only that. */
   function placeShadow() {
     const size = hasShip() ? (view.isOpen ? 7 : 8.5) : 1.8;
@@ -399,6 +409,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
 
     const isPainted = hanging.isReady();
     canvas.dataset.painted = String(isPainted);
+    if (isPainted && view.step === LAST_STEP - 1 && !preparing && !mars.peek()?.isReady()) preparing = window.setTimeout(prepareMars, 200);
     if (!calm || (!isPainted && (view.planet.which === "mars" || earth().isLoaded()))) requestDraw();
   }
 
@@ -531,6 +542,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     stop() {
       isStopped = true;
       cancelAnimationFrame(frame);
+      clearTimeout(preparing);
       stopListening();
       resizing.disconnect();
       watching.disconnect();

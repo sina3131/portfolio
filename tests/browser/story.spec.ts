@@ -6,16 +6,17 @@ const ship = "canvas[data-ship]";
 test("a visitor can fly the whole mission", async ({ page }) => {
   // These computers have no graphics card, so twelve pages with 3D take a while.
   test.slow();
+  const patience = { timeout: 20_000 };
   await page.goto("/");
   await page.getByRole("link", { name: "Build a starship with me" }).click();
 
   for (let step = 1; step <= 6; step++) {
-    await expect(page).toHaveURL(`/mission/${step}`);
+    await expect(page).toHaveURL(`/mission/${step}`, patience);
     await page.getByRole("link", { name: "Look under the hull" }).click();
-    await expect(page).toHaveURL(`/mission/${step}/underneath`);
+    await expect(page).toHaveURL(`/mission/${step}/underneath`, patience);
     await page.getByRole("link", { name: /^Next: / }).click();
   }
-  await expect(page).toHaveURL("/mission/report");
+  await expect(page).toHaveURL("/mission/report", patience);
   await expect(page.getByRole("heading", { name: "You just did my job" })).toBeVisible();
 });
 
