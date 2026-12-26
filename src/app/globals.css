@@ -236,6 +236,27 @@
   }
 }
 
+/* The universe on the short version fades out into the page below it. */
+.space-window {
+  mask-image: linear-gradient(to bottom, black calc(100% - 4rem), transparent);
+}
+
+/* The photo has a white wall, so its edges fade into the dark page. */
+.portrait {
+  --fade: 3rem;
+  mask-image: linear-gradient(to bottom, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+  mask-composite: intersect;
+}
+
+@media (min-width: 64rem) {
+  .portrait {
+    --fade: 7rem;
+    mask-image:
+      linear-gradient(to bottom, transparent, black var(--fade), black calc(100% - var(--fade)), transparent),
+      linear-gradient(to right, transparent, black 9rem);
+  }
+}
+
 /* Text that floats in the space stays readable when a shape or a galaxy passes behind it. */
 .space-text {
   background: radial-gradient(farthest-side at 35% 45%, color-mix(in srgb, var(--ground) 80%, transparent) 30%, transparent);

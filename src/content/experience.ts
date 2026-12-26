@@ -8,7 +8,9 @@ export type Project = {
   short: string;
   /** What the project was. */
   about: string;
-  /** What Alisina did. */
+  /** True when a team built it, and Alisina was one of them. The text must never say that Alisina built it alone. */
+  isTeamWork?: boolean;
+  /** What Alisina did, or worked on in the team. */
   did: string[];
   tools: string[];
   /** The shape that stands for it in the 3D space, and what the shape shows. */
@@ -90,12 +92,13 @@ export const companies: Company[] = [
         title: "Quality checks with cameras",
         short: "Finding defects on the factory line",
         about:
-          "Checking products by eye is tiring, and two people don’t always see the same thing. We automated visual quality checks in manufacturing with computer vision.",
+          "Checking products by eye is tiring, and two people don’t always see the same thing. I was part of a team at Substorm that automated visual quality checks in manufacturing with computer vision.",
+        isTeamWork: true,
         did: [
-          "I built the backend in Python and FastAPI, and connected the cameras to the platform.",
-          "I built pipelines that prepare and analyse images from live video on the factory line.",
-          "I used SAM2 to separate objects in the image, and fine-tuned YOLO models to find defects.",
-          "I worked directly with customers, adapted the detection to each use case, and deployed both in the cloud and on-prem.",
+          "I worked on the backend in Python and FastAPI, and on connecting the cameras to the platform.",
+          "I helped develop the pipelines that prepare and analyse images from live video on the factory line.",
+          "I worked with SAM2, which separates objects in the image, and with fine-tuning YOLO models to find defects.",
+          "Together we adapted the detection to each customer, and deployed it both in the cloud and on-prem.",
         ],
         tools: ["Python", "FastAPI", "OpenCV", "SAM2", "YOLO", "CNN", "Docker", "CI/CD", "On-prem", "Edge AI"],
         form: "parts",
@@ -106,12 +109,13 @@ export const companies: Company[] = [
         title: "Protecting sensitive documents",
         short: "Finding and hiding personal data",
         about:
-          "Clients in the public sector have documents full of names and personal identity numbers. They needed a service that hides them, and that fits into the systems they already have.",
+          "Clients in the public sector have documents full of names and personal identity numbers. They needed a service that hides them, and that fits into the systems they already have. I was part of the team that developed it.",
+        isTeamWork: true,
         did: [
-          "I built the backend with Python, FastAPI, PostgreSQL and gRPC.",
-          "I built the pipeline that takes text out of files, finds what is sensitive and hides it in the original document.",
-          "It combines models that recognise names, regular expressions and language models.",
-          "I deployed it in the clients’ own environments, and translated each client’s needs into requirements.",
+          "I worked on the backend, with Python, FastAPI, PostgreSQL and gRPC.",
+          "I helped develop the pipeline that takes text out of files, finds what is sensitive and hides it in the original document.",
+          "The service combines models that recognise names, regular expressions and language models.",
+          "I took part in deploying it in the clients’ own environments, and in turning each client’s needs into requirements.",
         ],
         tools: ["Python", "FastAPI", "PostgreSQL", "gRPC", "NER", "Regex", "LLM", "Docker", "On-prem"],
         form: "page",
@@ -122,12 +126,13 @@ export const companies: Company[] = [
         title: "Matching people and jobs",
         short: "Search that understands a CV",
         about:
-          "Searching CVs by keyword is slow, and it misses good people who describe the same skill in other words. We built matching that understands the meaning.",
+          "Searching CVs by keyword is slow, and it misses good people who describe the same skill in other words. I was part of a team that built matching that understands the meaning.",
+        isTeamWork: true,
         did: [
-          "I built the matching with Python, LangChain and models from Hugging Face. You describe who you need, and it recommends people.",
+          "I worked on the matching, with Python, LangChain and models from Hugging Face. You describe who you need, and it recommends people.",
           "I researched how different embedding models change the quality of the search.",
-          "It cut the time spent on finding candidates, and later it became part of a bigger solution for a customer.",
-          "For that customer I also worked on AI that turns a rough description into a structured job ad.",
+          "The matching cut the time spent on finding candidates, and later it became part of a bigger solution for a customer.",
+          "For that customer, I also worked on AI that turns a rough description into a structured job ad.",
         ],
         tools: ["Python", "RAG", "LangChain", "Hugging Face", "Embeddings", "Chroma", "FastAPI", "Azure"],
         form: "match",
@@ -138,7 +143,7 @@ export const companies: Company[] = [
         title: "Asking a database in plain words",
         short: "Answers without knowing SQL",
         about:
-          "A customer’s staff needed answers from their data, but only people who know SQL could get them. We let everybody ask in their own words.",
+          "A customer’s staff needed answers from their data, but only people who know SQL could get them. I built agents that let everybody ask in their own words.",
         did: [
           "I developed and customised agents with AutoGen. They understand the question, write the SQL and fetch the answer.",
           "I gave them tools, so that a model can work with the database and not only talk about it.",
@@ -242,7 +247,9 @@ export const experience = {
   chooseProject: "Projects",
   aboutTitle: "What it was",
   didTitle: "What I did",
+  didTitleTeam: "My part in the team",
   toolsTitle: "What I built it with",
+  toolsTitleTeam: "What we built it with",
   toolsTitlePeople: "What it took",
   allToolsTitle: "Everything I used here",
   showsTitle: "The shape shows:",

@@ -17,6 +17,7 @@ import { getHandStep, roundTime, type Lessons } from "./guide";
 import { createShape, type Colours, type Shape } from "./marks";
 import { createFollower, nearestTurn } from "./motion";
 import { bestTurn, placeCompanies, placeProjects } from "./places";
+import { createPace } from "./pace";
 import { createSky } from "./sky";
 
 /** Where the visitor is. No company: at the line. No project: inside a company. */
@@ -51,6 +52,8 @@ type Node = {
 };
 type Company = Node & { id: string; projects: Node[]; tools: string[] };
 
+/** A slow device skips pictures, so that everything still moves at the right speed. */
+const LONGEST_FRAME = 0.2;
 const GROWN = 9;
 /** How big one mark is, for a shape of size 1. */
 const MARK = 0.024;
@@ -86,15 +89,14 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   let sky: ReturnType<typeof createSky> | null = null;
   let words: { group: Group; address: string; strength: ReturnType<typeof createFollower> }[] = [];
   let clock = 0;
-  // A slow device gets a picture with fewer pixels, so that the movement stays smooth.
-  let slowFrames = 0;
-  let mostRatio = 2;
-  const getRatio = () => Math.min(mostRatio, window.devicePixelRatio);
+  const { getRatio, keepUp } = createPace(renderer);
   // The sway has its own clock. It stops while somebody points at a name, so that the name stands still.
   let sway = 0;
   let lastTime = 0;
   let frame = 0;
   let isVisible = true;
+  /** True while parts of the sky are still being painted. */
+  let isWaiting = false;
   let isLeaving = false;
   let pointedAt: string | null = null;
   let nextBeat = 2;
@@ -155,13 +157,13 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     });
     path = createPath();
     scene.add(path);
-    if (!isEmbedded && !dust) {
+    if (!dust) {
       const marks = Array.from({ length: 420 }, (): Mark => {
         const [angle, up, far] = [Math.random() * 7, Math.random() * 2 - 1, 7 + Math.random() * 20];
         return [Math.cos(angle) * far, up * 15, Math.sin(angle) * far];
       });
       dust = createShape(marks, { size: 0.03, colours });
-      sky = createSky(renderer, colours.ground);
+      sky = createSky(renderer, colours.ground, getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace");
       scene.add(dust, sky.group);
     }
     sky?.fit(isTall);
@@ -281,9 +283,9 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       look(new Vector3(0, 0, 0));
       turn.target = nearestTurn(isTall ? 0 : -0.16, turn.value);
       tilt.target = 0.1;
-      distance.target = isTall ? (isEmbedded ? 18.5 : 21.5) : Math.max(13.5, (width / height < 1.3 ? 32 : 28) / (width / height));
+      distance.target = isTall ? 21.5 : Math.max(13.5, (width / height < 1.3 ? 32 : 28) / (width / height));
       asideX.target = 0;
-      asideY.target = isEmbedded || isWide ? 0 : -0.075;
+      asideY.target = isWide ? (isEmbedded ? -0.03 : 0) : isEmbedded ? -0.05 : -0.075;
     }
 
     for (const node of companies) {
@@ -437,14 +439,9 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   function draw(time: number) {
     frame = 0;
     if (!width || !height || !isVisible) return;
-    const passed = lastTime ? Math.min(0.05, (time - lastTime) / 1000) : 0.016;
+    const passed = lastTime ? Math.min(LONGEST_FRAME, (time - lastTime) / 1000) : 0.016;
     lastTime = time;
-    slowFrames = passed > 0.03 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
-    if (slowFrames > 50 && mostRatio > 1) {
-      mostRatio = mostRatio > 1.5 ? 1.5 : 1;
-      slowFrames = 0;
-      renderer.setPixelRatio(getRatio());
-    }
+    keepUp();
     if (!isCalm) {
       clock += passed;
       if (!pointedAt) sway += passed;
@@ -484,7 +481,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       const isPointed = isMarked(node);
       const opened = (node.grow.value - 1) / (GROWN - 1);
       pathStrength = Math.min(pathStrength, 1 - Math.min(1, opened * 4));
-      tell(shape, node.strength.value * (colours.isDark ? 0.85 : 1), isAtLine ? 0.32 : 0);
+      tell(shape, node.strength.value * 0.85, isAtLine ? 0.32 : 0);
       shape.material.uniforms.grow.value = node.grow.value;
       shape.material.uniforms.gather.value = node.gather.value;
       shape.material.uniforms.opened.value = opened;
@@ -503,7 +500,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
         placeLabel(one, level.company === node.id && !level.project);
       }
     }
-    tell(path, pathStrength * (colours.isDark ? 0.5 : 0.8), 0.55);
+    tell(path, pathStrength * 0.5, 0.55);
     if (dust) tell(dust, 0.7);
     // Behind the text about a project the sky is calmer.
     sky?.update(clock, camera, getRatio(), level.project ? 0.75 : 1, pixel);
@@ -517,8 +514,10 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       }
     }
     placeHand();
-    renderer.render(scene, camera);
-    if (!isCalm) requestDraw();
+    // Without motion there is one picture first, and one more when the last things in the sky are painted.
+    if (!isCalm || !isWaiting || sky!.isReady()) renderer.render(scene, camera);
+    isWaiting = !sky!.isReady();
+    if (!isCalm || isWaiting) requestDraw();
   }
 
   function requestDraw() {

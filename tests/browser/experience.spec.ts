@@ -7,13 +7,13 @@ test.describe("with less motion", () => {
   test("a visitor goes from the line into a project, and back one level at a time", async ({ page }) => {
     await page.goto("/short");
     await page.getByRole("link", { name: /^Substorm/ }).click();
-    await expect(page).toHaveURL("/experience/substorm");
+    await expect(page).toHaveURL("/experience/substorm", { timeout: 15_000 });
     await page.locator("canvas").evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
 
     await page.getByRole("link", { name: /^Matching people and jobs/ }).click();
     await expect(page).toHaveURL("/experience/substorm/cv-matching");
-    await expect(page.getByRole("heading", { name: "What I did" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What I built it with" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My part in the team" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What we built it with" })).toBeVisible();
     await expect(page.getByRole("main")).toBeFocused();
 
     await page.getByRole("link", { name: "Substorm", exact: true }).click();
@@ -75,7 +75,8 @@ test("the flight from the page into a company arrives", async ({ page }) => {
   await page.goto("/short");
   await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
   await page.getByRole("link", { name: /^Eggsplain/ }).dispatchEvent("click");
-  await expect(page).toHaveURL("/experience/eggsplain");
+  // The test computers have no graphics card, so the universe takes a while to start there.
+  await expect(page).toHaveURL("/experience/eggsplain", { timeout: 15_000 });
   await expect(page.getByRole("link", { name: /^An ad platform/ })).toBeVisible();
 });
 

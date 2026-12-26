@@ -17,8 +17,8 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
   const isDoor = pathname === "/" || pathname === "/underneath";
   /** The short version has its own pictures, and uses the whole screen. */
   const isShort = pathname === "/short";
-  /** The front page is in space, so it is always dark. */
-  const side = isDoor || pathname.endsWith("/underneath") ? "underneath" : "surface";
+  /** The front page and the short version are in space, so they are always dark. */
+  const side = isDoor || isShort || pathname.endsWith("/underneath") ? "underneath" : "surface";
 
   // After a move, the keyboard and the screen reader continue from the new text.
   const mainRef = useRef<HTMLElement>(null);

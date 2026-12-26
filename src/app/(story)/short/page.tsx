@@ -15,14 +15,14 @@ export default function ShortVersion() {
   return (
     <>
       {/* The line fills the first screen, but the top of the photo shows that there is more. */}
-      <section aria-labelledby="line" className="-mx-4 flex flex-col sm:-mx-16 lg:h-[calc(100svh-6.5rem)] lg:min-h-[34rem]">
-        <div className="px-4 sm:px-16 lg:pt-6">
+      <section aria-labelledby="line" className="relative -mx-4 h-[calc(100svh-4.5rem)] min-h-[34rem] sm:-mx-16">
+        <div className="pointer-events-none relative z-10 px-4 sm:px-16 lg:pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 id="line" className="text-2xl font-medium tracking-tight xl:text-3xl">
               {shortVersion.lineTitle}
             </h1>
             {/* Somebody in a hurry gets the CV or a call without scrolling. */}
-            <div className="flex gap-3">
+            <div className="pointer-events-auto flex gap-3">
               <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
               <ActionLink href={booking.href} look="strong">
                 {booking.label}
@@ -32,7 +32,8 @@ export default function ShortVersion() {
           {/* The space shows how it works. Only somebody who wants less motion gets the text. */}
           <p className="mt-2 hidden max-w-xl motion-reduce:block">{shortVersion.lineHint}</p>
         </div>
-        <div className="relative h-[85svh] sm:h-[64svh] lg:h-auto lg:flex-1">
+        {/* The universe starts at the top of the page, behind the menu. */}
+        <div className="space-window absolute inset-x-0 -top-24 bottom-0">
           <Space level={{}} isEmbedded />
         </div>
       </section>

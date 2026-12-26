@@ -1,6 +1,7 @@
 import { Color, Mesh, type Object3D, PerspectiveCamera, Points, Scene, Vector2, Vector3, Vector4, WebGLRenderer } from "three";
 import type { Point } from "@/playground/landscape";
 import type { Box } from "@/playground/stage";
+import { createPace } from "@/space/pace";
 import { createClouds, createStarPainter, createStars } from "@/space/stars";
 import { createMoon } from "@/space/moon";
 import { createBlackHole, REACH } from "./black-hole";
@@ -33,9 +34,6 @@ export type Moment = {
 const NETWORK_TURN = -1.35;
 const VIEW = 42;
 const FAR = 40;
-/** How sharp the picture can be. A slow device goes down step by step. */
-const RATIOS = [1.5, 1, 0.7, 0.5];
-
 /**
  * The universe behind the front page. It has no clock of its own: the playground says when to draw,
  * so that both pictures always show the same moment.
@@ -70,27 +68,7 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
 
   let width = 0;
   let height = 0;
-  // A slow device gets a picture with fewer pixels, so that the movement stays smooth.
-  let mostRatio = 2;
-  /** For how many milliseconds the picture has been slow. */
-  let slowTime = 0;
-  let lastDraw = 0;
-  const getRatio = () => Math.min(mostRatio, window.devicePixelRatio);
-
-  /** Counts time and not frames, because a very slow device draws few frames before the visitor gives up. */
-  function keepUp() {
-    const passed = performance.now() - lastDraw;
-    lastDraw += passed;
-    // After a pause there is nothing to learn from the gap.
-    if (passed > 1500) return;
-    slowTime = passed > 30 ? slowTime + Math.min(passed, 300) : Math.max(0, slowTime - passed * 2);
-    if (slowTime < 1200) return;
-    slowTime = 0;
-    const next = passed > 120 ? RATIOS.at(-1) : RATIOS.find((ratio) => ratio < getRatio());
-    if (!next || next >= getRatio()) return;
-    mostRatio = next;
-    renderer.setPixelRatio(next);
-  }
+  const { getRatio, keepUp } = createPace(renderer);
 
   /** Hangs something in the sky so that we see it at this place on the screen. The size is in pixels. */
   function hang(thing: Object3D, side: "landscape" | "network", x: number, y: number, size: number) {
@@ -140,6 +118,8 @@ export function showCosmos(canvas: HTMLCanvasElement, colours: { ground: string;
       arrange(box);
     },
     shapeGround: (hills: number, lowest: Point) => ground.shape(hills, lowest),
+    /** False while a part of it is still being painted. Then it needs another frame. */
+    isReady: moon.isReady,
     /** Something explodes on the sun. "angle" says on which side. */
     erupt: eruptions.erupt,
     draw({ clock, progress, turn, shine, waves, sun: own }: Moment) {

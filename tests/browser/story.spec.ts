@@ -32,6 +32,7 @@ test("the picture stays during a flip, and the back button works", async ({ page
 test("a recruiter finds the career line with one click", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "My experience and CV" }).click();
+  await expect(page.locator(side)).toHaveAttribute("data-side", "underneath");
   await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Alisina Faramarzi/ })).toBeVisible();
 

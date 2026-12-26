@@ -611,7 +611,7 @@ export function showPlayground(
         right: progress > 0 ? shareRight(network, settings.training.picture) : 0,
       });
     }
-    if ((!isPaused && !isCalm) || progress !== goal) requestDraw();
+    if ((!isPaused && !isCalm) || progress !== goal || cosmos?.isReady() === false) requestDraw();
     else lastTime = 0;
   }
 
