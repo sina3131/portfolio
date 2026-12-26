@@ -1,4 +1,4 @@
-import { AdditiveBlending, BackSide, Color, Group, LinearMipmapLinearFilter, Mesh, RepeatWrapping, ShaderMaterial, SphereGeometry, type Texture, TextureLoader, Vector3, type WebGLRenderer } from "three";
+import { AdditiveBlending, BackSide, Color, Group, LinearMipmapLinearFilter, Mesh, RepeatWrapping, ShaderMaterial, SphereGeometry, Texture, TextureLoader, Vector3, type WebGLRenderer } from "three";
 import { NOISE, paintInParts } from "@/space/paint";
 
 const ballShader = /* glsl */ `
@@ -58,8 +58,7 @@ function createAir(size: number, tint: string, sun: { value: Vector3 }, strength
 }
 
 /** A globe that is painted in strips, so that the page never stands still. */
-function createGlobe(renderer: WebGLRenderer, painter: string, uniforms: Record<string, { value: unknown }>, shader: string, own: Record<string, { value: unknown }>) {
-  const width = window.innerWidth < 768 ? 1024 : 2048;
+function createGlobe(renderer: WebGLRenderer, painter: string, uniforms: Record<string, { value: unknown }>, shader: string, own: Record<string, { value: unknown }>, width: number) {
   const { target, paintPart } = paintInParts(
     renderer,
     { width, height: width / 2, fragmentShader: painter, uniforms, options: { wrapS: RepeatWrapping, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, anisotropy: 8 } },
@@ -70,8 +69,8 @@ function createGlobe(renderer: WebGLRenderer, painter: string, uniforms: Record<
   return { ball, paintPart, dispose: () => target.dispose() };
 }
 
-/** The Earth, with its real coastlines. */
-export function createEarth(renderer: WebGLRenderer, landAddress: string, onReady: () => void) {
+/** The Earth, with its real coastlines. "width" is how many pixels its map has from west to east. */
+export function createEarth(renderer: WebGLRenderer, landAddress: string, width: number, onReady: () => void) {
   const sun = { value: new Vector3(1, 0, 0) };
   const time = { value: 0 };
   const land = { value: null as Texture | null };
@@ -138,6 +137,7 @@ export function createEarth(renderer: WebGLRenderer, landAddress: string, onRead
       }
     `,
     { sun, time },
+    width,
   );
   const root = new Group();
   root.add(ball, createAir(1.035, "#5aa5ff", sun, 1.15));
@@ -145,10 +145,12 @@ export function createEarth(renderer: WebGLRenderer, landAddress: string, onRead
   // The axis leans 23.4 degrees.
   root.rotation.z = -0.41;
   let isPainted = false;
-  new TextureLoader().load(landAddress, (picture) => {
+  const use = (picture: Texture) => {
     land.value = picture;
     onReady();
-  });
+  };
+  // If the map never arrives, the planet only has a sea. That is better than a hole in the sky.
+  new TextureLoader().load(landAddress, use, undefined, () => use(new Texture()));
   return {
     root,
     sun: sun.value,
@@ -177,7 +179,7 @@ const BRIGHT = [[-42, 70, 19, 0.9], [22, 25, 22, 0.45], [5, -115, 26, 0.5], [22,
 const VOLCANOES = [[18.6, -133.8, 5.4, 1], [11.9, -104.5, 3.6, 0.75], [1.5, -112.8, 3.3, 0.7], [-8.3, -120, 3.9, 0.75], [25, 147, 2.8, 0.5]];
 
 /** Mars, with Olympus Mons, the canyon Valles Marineris, the dark plains and the white poles where they really are. */
-export function createMars(renderer: WebGLRenderer) {
+export function createMars(renderer: WebGLRenderer, width: number) {
   const sun = { value: new Vector3(1, 0, 0) };
   const list = (spots: number[][]) =>
     spots.map(([latitude, longitude, size, strength]) => {
@@ -264,6 +266,7 @@ export function createMars(renderer: WebGLRenderer) {
       }
     `,
     { sun },
+    width,
   );
   const root = new Group();
   root.add(ball, createAir(1.014, "#e8a070", sun, 0.55));

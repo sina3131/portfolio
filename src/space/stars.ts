@@ -147,9 +147,9 @@ ${NOISE}
 `;
 
 /** Coloured gas behind everything. Its picture is painted once. */
-export function createClouds(renderer: WebGLRenderer, strength: IUniform<number>) {
+export function createClouds(renderer: WebGLRenderer, strength: IUniform<number>, isWeak = false) {
   // A phone gets a smaller picture. The clouds are soft, so nobody can see it.
-  const width = window.innerWidth < 768 ? 1024 : 1536;
+  const width = isWeak ? 512 : window.innerWidth < 768 ? 1024 : 1536;
   const picture = paintOnce(renderer, { width, height: width / 2, fragmentShader: cloudPainter, uniforms: { band: { value: BAND } } });
   const dome = new Mesh(
     new SphereGeometry(70, 48, 24),

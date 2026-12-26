@@ -45,7 +45,7 @@ function finish<Thing>(steps: Generator<unknown, Thing>) {
 }
 
 /** What shiny metal mirrors: the dark, the sun, and the light from the planet below. */
-function createMirror(renderer: WebGLRenderer, planet: Color) {
+function createMirror(renderer: WebGLRenderer, planet: Color, isWeak: boolean) {
   const room = new Scene();
   const add = (radius: number, colour: Color, at: Vector3, isInside = false) => {
     const ball = new Mesh(new SphereGeometry(radius, 32, 16), new MeshBasicMaterial({ color: colour, side: isInside ? BackSide : FrontSide }));
@@ -56,7 +56,7 @@ function createMirror(renderer: WebGLRenderer, planet: Color) {
   add(4, new Color(30, 28, 24), SUN.clone().multiplyScalar(17));
   add(14, planet, new Vector3(0, -22, 0));
   const maker = new PMREMGenerator(renderer);
-  const { texture } = maker.fromScene(room, 0.02);
+  const { texture } = maker.fromScene(room, isWeak ? 0 : 0.02, 0.1, 100, { size: isWeak ? 64 : 256 });
   maker.dispose();
   room.traverse((thing) => {
     if (!(thing instanceof Mesh)) return;
@@ -67,10 +67,12 @@ function createMirror(renderer: WebGLRenderer, planet: Color) {
 }
 
 /** Some computers have no graphics card for the browser, and calculate every pixel the slow way. */
-function hasNoGraphicsCard(renderer: WebGLRenderer) {
-  const gl = renderer.getContext();
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+function hasNoGraphicsCard() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  const name = String(info && gl!.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return /swiftshader|llvmpipe|softpipe|basic render/i.test(name);
 }
 /** For how many seconds the picture may be this slow before it stands still. */
 const PATIENCE = 4;
@@ -80,6 +82,7 @@ type Settings = { pathname: string; land: string };
 
 /** The 3D world behind the mission, the robot and the questions. */
 export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
+  const isWeak = hasNoGraphicsCard();
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -89,7 +92,6 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   renderer.setClearColor(new Color("#07140e"));
   const pace = createPace(renderer);
   /** Nobody enjoys a film with three pictures in a second. Then a still picture is better. */
-  const isWeak = hasNoGraphicsCard(renderer);
   let isTooSlow = isWeak;
   let slowTime = 0;
   const stillness = matchMedia("(prefers-reduced-motion: reduce)");
@@ -100,7 +102,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   const farCamera = new PerspectiveCamera(OPENING, 1, 1, 1000);
 
   const { uniforms: starLight, toPoints } = createStarPainter();
-  const clouds = createClouds(renderer, starLight.strength);
+  const clouds = createClouds(renderer, starLight.strength, isWeak);
   starWorld.add(clouds.dome, toPoints(createStars(), -8));
   // The galaxies have their own light, because a small picture packs their stars together.
   const { uniforms: galaxyLight, toPoints: toGalaxy } = createStarPainter();
@@ -125,18 +127,19 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   sun.shadow.bias = -0.0005;
   world.add(sun, sun.target);
 
+  const mapWidth = isPhone || isWeak ? 1024 : 2048;
   const mirrors = {
-    earth: once(() => createMirror(renderer, new Color(0.25, 0.6, 1.1))),
-    mars: once(() => createMirror(renderer, new Color(1.0, 0.45, 0.2))),
+    earth: once(() => createMirror(renderer, new Color(0.25, 0.6, 1.1), isWeak)),
+    mars: once(() => createMirror(renderer, new Color(1.0, 0.45, 0.2), isWeak)),
   };
   const earth = once(() => {
-    const made = createEarth(renderer, settings.land, () => requestDraw());
+    const made = createEarth(renderer, settings.land, mapWidth, () => requestDraw());
     made.sun.copy(SUN);
     planetWorld.add(made.root);
     return made;
   });
   const mars = once(() => {
-    const made = createMars(renderer);
+    const made = createMars(renderer, mapWidth);
     made.sun.copy(SUN);
     planetWorld.add(made.root);
     return made;
@@ -315,12 +318,16 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     frame = 0;
     const calm = isCalm();
     const hanging = planets[view.planet.which]();
-    if (calm && pictures > 0 && !hanging.isReady()) {
+    if (calm && !hanging.isReady()) {
       // A still picture has time. The planet is painted first, and everything else is drawn after that.
       hanging.paint();
-      if (hanging.isReady() || view.planet.which === "mars" || earth().isLoaded()) requestDraw();
-      if (!hanging.isReady() && !isStale) return;
+      // The map of the land asks for the next picture itself, when it arrives.
+      if (view.planet.which === "mars" || earth().isLoaded()) requestDraw();
+      isStale = true;
+      return;
     }
+    // Nothing moves in a still picture, so the same one is never drawn twice.
+    if (calm && !isStale) return;
     isStale = false;
     const passed = calm ? 0 : lastTime ? Math.min(LONGEST_FRAME, (now - lastTime) / 1000) : 0.016;
     if (!calm && lastTime && pictures > 20) {
@@ -410,7 +417,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     const isPainted = hanging.isReady();
     canvas.dataset.painted = String(isPainted);
     if (isPainted && view.step === LAST_STEP - 1 && !preparing && !mars.peek()?.isReady()) preparing = window.setTimeout(prepareMars, 200);
-    if (!calm || (!isPainted && (view.planet.which === "mars" || earth().isLoaded()))) requestDraw();
+    if (!calm) requestDraw();
   }
 
   function hear(news: News) {
@@ -463,12 +470,16 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
         if (event.pointerType === "mouse") hand.tilt.target = Math.min(1.1, Math.max(-1.1, pressed.tilt + down * LOOK_AROUND * 0.7));
       }
     } else if (event.target === canvas) canvas.style.cursor = findMember() || view.place === "robot" ? "pointer" : "grab";
-    if (isCalm()) requestDraw();
+    if (isCalm() && !isWeak) {
+      isStale = true;
+      requestDraw();
+    }
   }
   function onUp(event: PointerEvent) {
     if (pressed && !pressed.hasMoved && event.target === canvas) {
       findMember()?.wave();
       if (view.place === "robot") happyUntil = time + 2.5;
+      isStale = true;
       requestDraw();
     }
     pressed = null;
@@ -476,6 +487,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   const onCancel = () => (pressed = null);
 
   const resizing = new ResizeObserver(() => {
+    if (canvas.clientWidth === width && canvas.clientHeight === height) return;
     measure();
     isStale = true;
     const [turn, tilt] = [hand.turn.target, hand.tilt.target];
@@ -490,6 +502,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     requestDraw();
   });
   const onStillness = () => {
+    isStale = true;
     lastTime = 0;
     requestDraw();
   };
