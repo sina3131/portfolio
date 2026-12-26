@@ -7,7 +7,7 @@ export const door = {
   opening: "Small steps, in the right direction",
   who: "I’m Alisina, a forward deployed engineer. I find out what the problem really is, then build what solves it.",
   toShortVersion: "My experience and CV",
-  toStory: "Watch me solve a problem",
+  toStory: "Build a starship with me",
   views: { landscape: "Gradient descent", network: "Neural network" },
   viewsLabel: "What to play with",
   startOver: "Start over",

@@ -14,7 +14,7 @@ export default function DoorLayout({ children }: { children: React.ReactNode }) 
         <p className="space-text text-xl">{door.who}</p>
         <div className="flex flex-wrap gap-3">
           <ActionLink href="/short">{door.toShortVersion}</ActionLink>
-          <ActionLink href="/scene/1" look="strong">
+          <ActionLink href="/mission/1" look="strong">
             {door.toStory}
           </ActionLink>
         </div>

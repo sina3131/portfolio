@@ -9,17 +9,17 @@ const run = (mode: SearchMode, size: PassageSize = "paragraph", count = 2) =>
   search({ question, mode, size, count, meaningScores });
 const titles = (mode: SearchMode) => [...new Set(run(mode).map(({ title }) => title))].sort();
 
-describe("the story in scene 4 is true", () => {
-  test("exact words find the contract, but nothing about fees", () => {
-    expect(titles("words")).toEqual(["Contract N-204"]);
+describe("the story in step 4 is true", () => {
+  test("exact words find the cabin list, but nothing about air", () => {
+    expect(titles("words")).toEqual(["Cabin list"]);
   });
 
-  test("meaning finds the price lists, but not the contract", () => {
-    expect(titles("meaning")).toEqual(["Price list"]);
+  test("meaning finds the air manuals, but not the cabin list", () => {
+    expect(titles("meaning")).toEqual(["Air manual"]);
   });
 
   test("both together find everything the answer needs", () => {
-    expect(titles("both")).toEqual(["Contract N-204", "Price list"]);
+    expect(titles("both")).toEqual(["Air manual", "Cabin list"]);
     expect(checkPassages(run("both"))).toMatchObject({ hasRule: true, hasException: true, unrelated: 0 });
   });
 });

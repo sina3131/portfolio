@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { question } from "@/content/documents";
-import type { PipelineView } from "@/content/scene";
+import type { PipelineView } from "@/content/stage";
 import { checkPassages } from "@/demos/check-passages";
 import meaningScores from "@/search/meaning-scores.json";
 import type { PassageSize } from "@/search/passages";
@@ -18,7 +18,7 @@ const sizes: { value: PassageSize; label: string }[] = [
 ];
 const counts = [1, 2, 4].map((count) => ({ value: count, label: String(count) }));
 
-/** Scene 4, underneath: change what the model gets to read. */
+/** Step 4, under the hull: change what the model gets to read. */
 export function BreakSearch({ view }: { view: PipelineView }) {
   const [size, setSize] = useState<PassageSize>("paragraph");
   const [count, setCount] = useState(2);
@@ -29,7 +29,7 @@ export function BreakSearch({ view }: { view: PipelineView }) {
     <div className="flex flex-col gap-5">
       <Steps steps={view.steps} />
       <h2 className="mt-2 text-xl font-medium">{view.invitation}</h2>
-      <p>The customer asks: “{question}”</p>
+      <p>The crew asks: “{question}”</p>
       <Options question="Size of each passage" options={sizes} chosen={size} onChoose={setSize} />
       <Options
         question="Passages from each search"
@@ -40,11 +40,11 @@ export function BreakSearch({ view }: { view: PipelineView }) {
       <div aria-live="polite">
         <h3 className="font-semibold">What the model gets to read</h3>
         <ul className="mt-2 flex flex-col gap-1">
-          <Check ok={hasRule} good="It has the rule: three free days." bad="The rule about free days is missing." />
+          <Check ok={hasRule} good="It has the rule: three hours of air." bad="The rule about the air is missing." />
           <Check
             ok={hasException}
-            good="It has the exception for this customer: weekends do not count."
-            bad="The exception for this customer is missing. The answer will sound right and be wrong."
+            good="It has the exception for this cabin: every limit is cut in half."
+            bad="The exception for this cabin is missing. The answer will sound right and be wrong."
           />
           <Check
             ok={unrelated === 0}

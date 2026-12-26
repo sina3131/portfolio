@@ -3,22 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { getPicture } from "@/pictures";
-import { Side } from "./side";
-import { WordPicture } from "./word-picture";
+import { ShipView } from "./ship-view";
 
 /**
- * The part that stays while the visitor moves through the story: the top row and the picture.
- * The address decides which side we are on, so there is only one place to look.
+ * The part that stays while the visitor moves through the site: the top row and the window into
+ * space. The address decides what the window shows, so there is only one place to look.
  */
 export function StoryFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  /** The front page brings its own picture. */
+  /** The front page brings its own universe. */
   const isDoor = pathname === "/" || pathname === "/underneath";
-  /** The short version has its own pictures, and uses the whole screen. */
+  /** The short version has its own too, and uses the whole screen. */
   const isShort = pathname === "/short";
-  /** The front page and the short version are in space, so they are always dark. */
-  const side = isDoor || isShort || pathname.endsWith("/underneath") ? "underneath" : "surface";
 
   // After a move, the keyboard and the screen reader continue from the new text.
   const mainRef = useRef<HTMLElement>(null);
@@ -30,32 +26,26 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   return (
-    <Side name={side}>
-      <div className="relative isolate flex min-h-svh flex-col px-4 sm:px-16">
-        <header className="relative z-10 -mx-1.5 flex flex-wrap items-center justify-between pt-3 text-base sm:-mx-2 sm:text-[17px] lg:pointer-events-none">
-          <TopLink href="/">
-            <span className="font-semibold">Alisina Faramarzi</span>
-          </TopLink>
-          <nav aria-label="Main" className="flex">
-            <TopLink href="/short">Short version</TopLink>
-            <TopLink href="/linkedin-assist">Project</TopLink>
-            <TopLink href="/ask">Ask</TopLink>
-          </nav>
-        </header>
-        {!isDoor && !isShort && (
-          <div className="-mx-4 mt-2 h-[34svh] sm:-mx-16 lg:fixed lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:h-auto lg:w-[58%]">
-            <WordPicture {...getPicture(pathname)} side={side} className="block h-full w-full" />
-          </div>
-        )}
-        <main
-          ref={mainRef}
-          tabIndex={-1}
-          className={`py-6 outline-none ${isShort ? "lg:py-0" : "lg:my-auto lg:w-[38%] lg:max-w-lg"}`}
-        >
-          {children}
-        </main>
-      </div>
-    </Side>
+    <div className="relative isolate flex min-h-svh flex-col px-4 sm:px-16">
+      <header className="relative z-20 -mx-1.5 flex flex-wrap items-center justify-between pt-3 text-base sm:-mx-2 sm:text-[17px] lg:pointer-events-none">
+        <TopLink href="/">
+          <span className="font-semibold">Alisina Faramarzi</span>
+        </TopLink>
+        <nav aria-label="Main" className="flex">
+          <TopLink href="/short">Short version</TopLink>
+          <TopLink href="/linkedin-assist">Project</TopLink>
+          <TopLink href="/ask">Ask</TopLink>
+        </nav>
+      </header>
+      {!isDoor && !isShort && <ShipView />}
+      <main
+        ref={mainRef}
+        tabIndex={-1}
+        className={`py-6 outline-none ${isShort ? "lg:py-0" : "lg:my-auto lg:w-[38%] lg:max-w-lg"} ${isDoor || isShort ? "" : "relative lg:z-10"}`}
+      >
+        {children}
+      </main>
+    </div>
   );
 }
 

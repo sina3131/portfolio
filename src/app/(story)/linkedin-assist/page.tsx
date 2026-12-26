@@ -19,7 +19,7 @@ export default function LinkedInAssist() {
       ))}
       <p className="font-semibold">{surface.status}</p>
       <ActionLink href="/linkedin-assist/underneath" look="strong">
-        Look underneath
+        Look inside the robot
       </ActionLink>
       <CheckComment />
     </div>

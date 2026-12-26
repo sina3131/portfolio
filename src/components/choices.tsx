@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Choice, ChoicesTask } from "@/content/scene";
+import type { Choice, ChoicesTask } from "@/content/stage";
+import { tell } from "@/ship/news";
 import { ActionButton } from "./action";
 
 export function Choices({ task: { question, choices } }: { task: ChoicesTask }) {
@@ -10,6 +11,8 @@ export function Choices({ task: { question, choices } }: { task: ChoicesTask }) 
 
   function pick(choice: Choice | null) {
     setPicked(choice);
+    // The choice that moves the story forward has no way back.
+    if (choice) tell({ kind: "choice", isRight: !choice.back });
     // The button that was pressed disappears, so the keyboard needs a new place to stand.
     boxRef.current?.focus({ preventScroll: true });
   }

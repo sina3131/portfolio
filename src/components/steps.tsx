@@ -1,4 +1,4 @@
-import type { Step } from "@/content/scene";
+import type { Step } from "@/content/stage";
 
 export function Steps({ steps }: { steps: Step[] }) {
   return (

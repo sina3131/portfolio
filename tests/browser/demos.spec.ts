@@ -1,35 +1,35 @@
 import { expect, test } from "@playwright/test";
 
-test("scene 1: a wrong choice leads back, the right one goes on", async ({ page }) => {
-  await page.goto("/scene/1");
+test("step 1: a wrong choice leads back, the right one goes on", async ({ page }) => {
+  await page.goto("/mission/1");
   await page.getByRole("button", { name: "Start building" }).click();
-  await expect(page.getByText("polite, quick and wrong")).toBeVisible();
+  await expect(page.getByText("on its way to the wrong planet")).toBeVisible();
   await page.getByRole("button", { name: "Go back to Monday" }).click();
-  await page.getByRole("button", { name: "Ask who Karin is" }).click();
-  await expect(page.getByText("the one who knows everything")).toBeVisible();
+  await page.getByRole("button", { name: "Ask who Mira is" }).click();
+  await expect(page.getByText("She knows everything")).toBeVisible();
 });
 
-test("scene 2: AI is not the answer to everything", async ({ page }) => {
-  await page.goto("/scene/2");
+test("step 2: AI is not the answer to everything", async ({ page }) => {
+  await page.goto("/mission/2");
   const problem = (name: string) => page.getByRole("group", { name });
-  for (const name of ["Finding answers", "Calculating storage fees", "Two price lists"]) {
+  for (const name of ["Finding answers", "Calculating the fuel", "Two air manuals"]) {
     await problem(name).getByText("AI", { exact: true }).click();
   }
   await expect(page.getByText("very expensive calculator")).toBeVisible();
-  await problem("Calculating storage fees").getByText("Ordinary software").click();
-  await problem("Two price lists").getByText("Fix the process").click();
+  await problem("Calculating the fuel").getByText("Ordinary software").click();
+  await problem("Two air manuals").getByText("Fix the process").click();
   await expect(page.getByText("One problem out of three needs AI")).toBeVisible();
 });
 
-test("scene 3: nothing crosses the wall with an own server", async ({ page }) => {
-  await page.goto("/scene/3/underneath");
-  await expect(page.getByText("cross the wall with every question")).toBeVisible();
-  await page.getByRole("group").getByText("Own server").click();
-  await expect(page.getByText("Nothing crosses the wall")).toBeVisible();
+test("step 3: nothing crosses the hull when the brain is on board", async ({ page }) => {
+  await page.goto("/mission/3/underneath");
+  await expect(page.getByText("cross the hull with every question")).toBeVisible();
+  await page.getByRole("group").getByText("On board").click();
+  await expect(page.getByText("Nothing crosses the hull")).toBeVisible();
 });
 
-test("scene 4: the arrow keys move between the searches", async ({ page }) => {
-  await page.goto("/scene/4");
+test("step 4: the arrow keys move between the searches", async ({ page }) => {
+  await page.goto("/mission/4");
   await page.getByText("By exact words").click();
   await expect(page.getByText("Half an answer")).toBeVisible();
   await page.keyboard.press("ArrowRight");
@@ -38,18 +38,18 @@ test("scene 4: the arrow keys move between the searches", async ({ page }) => {
   await expect(page.getByText("standing ovation")).toBeVisible();
 });
 
-test("scene 4: one sentence per passage loses the exception", async ({ page }) => {
-  await page.goto("/scene/4/underneath");
+test("step 4: one sentence per passage loses the exception", async ({ page }) => {
+  await page.goto("/mission/4/underneath");
   await expect(page.getByText("It has the exception")).toBeVisible();
   await page.getByText("One sentence").click();
   await expect(page.getByText("sound right and be wrong")).toBeVisible();
 });
 
-test("scene 5: one repair corrects the assistant", async ({ page }) => {
-  await page.goto("/scene/5/underneath");
-  await expect(page.getByText("You have five free days")).toBeVisible();
+test("step 5: one repair corrects the assistant", async ({ page }) => {
+  await page.goto("/mission/5/underneath");
+  await expect(page.getByText("You have five hours of air")).toBeVisible();
   await page.getByLabel(/newer documents win/).check();
-  await expect(page.getByText("You have three free days")).toBeVisible();
+  await expect(page.getByText("You have three hours of air")).toBeVisible();
 });
 
 test("LinkedIn Assist: the filter reacts while you write", async ({ page }) => {

@@ -7,6 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "list",
+  // These computers draw all 3D without a graphics card, and other tests do it at the same time.
+  expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${port}` },
   projects: [
     { name: "computer", use: { ...devices["Desktop Chrome"] } },

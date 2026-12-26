@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { linkedInAssist, type Part } from "@/content/linkedin-assist";
+import { useEffect, useState } from "react";
+import { linkedInAssist, type Part, partNames } from "@/content/linkedin-assist";
+import { tell } from "@/ship/news";
 import { Options } from "../options";
 
-const places: Record<Part, { x: number; y: number; name: string }> = {
-  extension: { x: 58, y: 40, name: "Extension" },
-  web: { x: 58, y: 180, name: "Web app" },
-  api: { x: 180, y: 110, name: "API" },
-  jobs: { x: 180, y: 24, name: "Jobs" },
-  memory: { x: 180, y: 196, name: "Memory" },
-  ai: { x: 306, y: 110, name: "AI service" },
-  model: { x: 306, y: 196, name: "Model" },
+const places: Record<Part, { x: number; y: number }> = {
+  extension: { x: 58, y: 40 },
+  web: { x: 58, y: 180 },
+  api: { x: 180, y: 110 },
+  jobs: { x: 180, y: 24 },
+  memory: { x: 180, y: 196 },
+  ai: { x: 306, y: 110 },
+  model: { x: 306, y: 196 },
 };
 
 const lines: [Part, Part][] = [
@@ -28,6 +29,8 @@ export function FollowComment() {
   const { flow, flowQuestion } = linkedInAssist.underneath;
   const [name, setName] = useState(flow[0].name);
   const step = flow.find((option) => option.name === name)!;
+  // The same parts light up inside the robot.
+  useEffect(() => tell({ kind: "work", parts: step.parts as Part[] }), [step]);
   const isBusy = (part: Part) => (step.parts as Part[]).includes(part);
 
   return (
@@ -51,7 +54,7 @@ export function FollowComment() {
           />
         ))}
         {(Object.keys(places) as Part[]).map((part) => {
-          const { x, y, name } = places[part];
+          const { x, y } = places[part];
           return (
             <g key={part}>
               <rect
@@ -69,7 +72,7 @@ export function FollowComment() {
                 textAnchor="middle"
                 className={isBusy(part) ? "fill-ground font-semibold" : "fill-ink"}
               >
-                {name}
+                {partNames[part]}
               </text>
             </g>
           );
