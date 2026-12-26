@@ -42,7 +42,7 @@ export const answers: Answer[] = [
   {
     question: "What did you do at Substorm?",
     answer:
-      "I built backend systems and AI services and worked directly with clients. One project matched CVs to requests. It made matching faster and better, and later became part of a larger customer solution.",
+      "I built backend systems and AI services and worked directly with clients. In one project I was part of a team that built a tool for matching CVs to requests. It made matching faster and better, and later became part of a larger customer solution.",
     alsoAsked: "previous earlier before experience CV matching backend clients past job",
   },
   {

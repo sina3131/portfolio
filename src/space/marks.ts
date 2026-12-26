@@ -3,7 +3,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  NormalBlending,
   Points,
   ShaderMaterial,
 } from "three";
@@ -14,7 +13,7 @@ const vertexShader = /* glsl */ `
   attribute float seed;
   attribute float hot;
   attribute float along;
-  uniform float time, grow, gather, size, pixel, runs, lift, opened, pulse, isStar;
+  uniform float time, grow, gather, size, pixel, runs, lift, opened, pulse;
   uniform vec3 hand;
   varying float isHot;
   varying float light;
@@ -48,34 +47,34 @@ const vertexShader = /* glsl */ `
     light = smoothstep(0.8, 3.0, far) * (1.0 - smoothstep(16.0, 34.0, far)) * (0.55 + 0.45 * seed) * (0.35 + 0.65 * late);
     // Inside a company the red heart would be in the way.
     light *= 1.0 - hot * opened;
-    // On the dark side the marks are stars, and stars twinkle.
-    light *= 1.0 - isStar * (0.1 + 0.3 * opened) * (1.0 + sin(time * (0.8 + 3.0 * fract(seed * 13.7)) + seed * 90.0));
+    // The marks are stars, and stars twinkle.
+    light *= 1.0 - (0.1 + 0.3 * opened) * (1.0 + sin(time * (0.8 + 3.0 * fract(seed * 13.7)) + seed * 90.0));
     // Many red lights on top of each other would turn white.
-    light *= 1.0 - 0.5 * isStar * wave;
-    gl_PointSize = clamp((1.0 + 0.75 * isStar) * size * (0.62 + 0.6 * seed + 0.45 * isHot + 0.5 * wave + 0.4 * hot * beat) * pixel / far, 1.0, mix(0.017, 0.009, opened) * pixel);
+    light *= 1.0 - 0.5 * wave;
+    gl_PointSize = clamp(1.75 * size * (0.62 + 0.6 * seed + 0.45 * isHot + 0.5 * wave + 0.4 * hot * beat) * pixel / far, 1.0, mix(0.017, 0.009, opened) * pixel);
   }
 `;
 
 /** Runs for every pixel of every mark: which colour? */
 const fragmentShader = /* glsl */ `
   uniform vec3 colour, hotColour;
-  uniform float strength, isStar;
+  uniform float strength;
   varying float isHot;
   varying float light;
 
   void main() {
     vec3 mixed = mix(colour, hotColour, isHot);
-    // A mark is a square of ink. A star is a round light, white in the middle.
+    // A round light, white in the middle.
     vec2 spot = gl_PointCoord * 2.0 - 1.0;
     float far = dot(spot, spot);
-    float shape = mix(1.0, 1.25 * exp(-far * 4.0), isStar);
-    mixed = mix(mixed, vec3(1.0), isStar * 0.55 * exp(-far * 14.0));
+    float shape = 1.25 * exp(-far * 4.0);
+    mixed = mix(mixed, vec3(1.0), 0.55 * exp(-far * 14.0));
     gl_FragColor = vec4(mixed, shape * strength * light * (1.0 + 0.35 * isHot));
     #include <colorspace_fragment>
   }
 `;
 
-export type Colours = { mark: string; hot: string; ground: string; isDark: boolean };
+export type Colours = { mark: string; hot: string; ground: string };
 export type Shape = Points<BufferGeometry, ShaderMaterial>;
 
 type Options = { size: number; colours: Colours; /** From 0 to 1 for every mark, if a light runs along. */ along?: number[] };
@@ -98,8 +97,8 @@ export function createShape(marks: Mark[], { size, colours, along }: Options): S
     fragmentShader,
     transparent: true,
     depthWrite: false,
-    // On a dark page marks are lights, and light adds up. On a light page they are ink.
-    blending: colours.isDark ? AdditiveBlending : NormalBlending,
+    // Marks are lights, and light adds up.
+    blending: AdditiveBlending,
     uniforms: {
       time: { value: 0 },
       grow: { value: 1 },
@@ -111,7 +110,6 @@ export function createShape(marks: Mark[], { size, colours, along }: Options): S
       opened: { value: 0 },
       // From 0 to 1 during a beat. 1 is quiet.
       pulse: { value: 1 },
-      isStar: { value: colours.isDark ? 1 : 0 },
       hand: { value: { x: 0, y: 0, z: 99 } },
       strength: { value: 1 },
       colour: { value: new Color(colours.mark) },

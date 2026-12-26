@@ -34,14 +34,14 @@ export default async function ProjectPage(props: Props) {
       <h1 className="text-3xl leading-tight font-medium tracking-tight text-balance xl:text-4xl">{project.title}</h1>
       <h2 className="mt-2 text-lg font-semibold">{experience.aboutTitle}</h2>
       <p>{project.about}</p>
-      <h2 className="mt-2 text-lg font-semibold">{experience.didTitle}</h2>
+      <h2 className="mt-2 text-lg font-semibold">{project.isTeamWork ? experience.didTitleTeam : experience.didTitle}</h2>
       <ul className="flex list-disc flex-col gap-2 pl-5">
         {project.did.map((text) => (
           <li key={text}>{text}</li>
         ))}
       </ul>
       <h2 className="mt-2 text-lg font-semibold">
-        {company.id === "face2face" ? experience.toolsTitlePeople : experience.toolsTitle}
+        {company.id === "face2face" ? experience.toolsTitlePeople : project.isTeamWork ? experience.toolsTitleTeam : experience.toolsTitle}
       </h2>
       <ToolList tools={project.tools} />
       <p className="text-[15px]">

@@ -44,7 +44,7 @@ test("without motion, the result is there at once", async ({ page }) => {
 test("the universe opens behind both pages", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-side]")).toHaveAttribute("data-side", "underneath");
-  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
+  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready", { timeout: 15_000 });
   await page.getByRole("link", { name: "Neural network" }).click();
   await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
 });

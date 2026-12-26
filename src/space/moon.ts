@@ -1,4 +1,4 @@
-import { type IUniform, LinearMipmapLinearFilter, Matrix3, Matrix4, Vector3, type WebGLRenderer } from "three";
+import { type IUniform, LinearMipmapLinearFilter, Matrix3, Matrix4, Vector3, Vector4, type WebGLRenderer } from "three";
 import { moonAt } from "./astronomy";
 import { NOISE, paintInParts } from "./paint";
 import { BALL, createSheet } from "./sheet";
@@ -23,12 +23,15 @@ const toWay = (latitude: number, longitude: number) => {
   const [up, around] = [(latitude * Math.PI) / 180, (longitude * Math.PI) / 180];
   return new Vector3(Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around));
 };
-const list = (values: number[]) => values.map((value) => value.toFixed(4)).join(", ");
-const inRadians = (degrees: number) => (degrees * Math.PI) / 180;
+/** A place and a size on the ball, for the shader. */
+const toSpot = (latitude: number, longitude: number, size: number) => new Vector4(...toWay(latitude, longitude).toArray(), (size * Math.PI) / 180);
 
 /** A map of the whole moon. Red is how bright the ground is, green is how high it is, and blue is how old. */
 const mapPainter = /* glsl */ `
   ${NOISE}
+  // Lists and loops, because a program that spells everything out takes a second to start.
+  uniform vec4 seas[${SEAS.length}], craters[${CRATERS.length}];
+  uniform float rays[${CRATERS.length}];
 
   vec3 luck(vec3 cell) {
     return fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)), dot(cell, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
@@ -62,13 +65,13 @@ const mapPainter = /* glsl */ `
   }
 
   /** A named crater with rays: x is the light, y is the height. */
-  vec2 named(vec3 way, vec3 middle, float size, float rays) {
+  vec2 named(vec3 way, vec3 middle, float size, float shining) {
     float far = distance(way, middle);
     vec3 side = normalize(cross(middle, vec3(0.13, 1.0, 0.07))), up = cross(side, middle);
     float angle = atan(dot(way - middle, up), dot(way - middle, side));
     vec3 around = vec3(cos(angle), sin(angle), far * 0.35);
     float streak = pow(noise(vec3(around.xy * 7.0, far * 1.2 + size * 90.0)), 2.6) * 1.9 + 0.35 * noise(vec3(around.xy * 22.0, 4.0));
-    float shine = rays > 0.0 ? rays * (0.55 * exp(-pow(far / size * 0.6, 2.0)) + streak * exp(-far * 2.1) * smoothstep(size * 0.8, size * 2.5, far) * 0.42) : rays * smoothstep(size, size * 0.8, far);
+    float shine = shining > 0.0 ? shining * (0.55 * exp(-pow(far / size * 0.6, 2.0)) + streak * exp(-far * 2.1) * smoothstep(size * 0.8, size * 2.5, far) * 0.42) : shining * smoothstep(size, size * 0.8, far);
     // A small mountain in the middle, like in all big craters.
     return vec2(shine, (crater(far / size) + 0.4 * exp(-pow(far / size * 6.0, 2.0))) * size * 0.8);
   }
@@ -81,10 +84,12 @@ const mapPainter = /* glsl */ `
       + 0.05 * (vec3(noise(way * 26.0), noise(way * 26.0 + 5.0), noise(way * 26.0 + 9.0)) - 0.5));
 
     float dry = 1.0;
-    ${SEAS.map(([latitude, longitude, size]) => `dry *= 1.0 - sea(bent, vec3(${list(toWay(latitude, longitude).toArray())}), ${inRadians(size * 1.05).toFixed(4)});`).join("\n    ")}
+    for (int i = 0; i < ${SEAS.length}; i++) dry *= 1.0 - sea(bent, seas[i].xyz, seas[i].w);
     float dark = 1.0 - dry;
 
-    vec2 big = field(way, 5.0, 0.42), middle = field(way, 11.0, 0.5), small = field(way, 25.0, 0.55), tiny = field(way, 52.0, 0.6);
+    vec2 sizes[4];
+    for (int i = 0; i < 4; i++) sizes[i] = field(way, i == 0 ? 5.0 : i == 1 ? 11.0 : i == 2 ? 25.0 : 52.0, i == 0 ? 0.42 : 0.45 + 0.05 * float(i));
+    vec2 big = sizes[0], middle = sizes[1], small = sizes[2], tiny = sizes[3];
     // Lava filled the old craters in the seas, so the seas are smooth.
     float old = 1.0 - 0.86 * dark;
     float height = old * (big.x + middle.x + 0.05 * rough) + (0.35 + 0.65 * old) * (small.x + tiny.x) - 0.006 * dark + 0.012 * fine;
@@ -92,7 +97,11 @@ const mapPainter = /* glsl */ `
     float light = mix(0.74 + 0.3 * (rough - 0.5), 0.4 + 0.42 * (rough - 0.5), dark);
     light += 0.12 * (fine - 0.5) + 0.1 * (small.y + tiny.y) + 0.8 * old * (big.x + middle.x);
     vec2 one;
-    ${CRATERS.map(([latitude, longitude, size, rays]) => `one = named(way, vec3(${list(toWay(latitude, longitude).toArray())}), ${inRadians(size).toFixed(4)}, ${rays.toFixed(2)}); light += one.x * 0.55; height += one.y;`).join("\n    ")}
+    for (int i = 0; i < ${CRATERS.length}; i++) {
+      one = named(way, craters[i].xyz, craters[i].w, rays[i]);
+      light += one.x * 0.55;
+      height += one.y;
+    }
     gl_FragColor = vec4(clamp(light, 0.08, 1.0), clamp(0.5 + height * 3.0, 0.0, 1.0), dark, 1.0);
   }
 `;
@@ -155,10 +164,14 @@ const TURN_TIME = 150;
 
 /** The moon, with the light that it really has today. Half the width of the sheet is 1.5 moons. */
 export function createMoon(renderer: WebGLRenderer, order: number) {
-  const picture = { width: WIDTH, height: WIDTH / 2, fragmentShader: mapPainter, options: { generateMipmaps: true, minFilter: LinearMipmapLinearFilter } };
+  const lists = {
+    seas: { value: SEAS.map(([latitude, longitude, size]) => toSpot(latitude, longitude, size * 1.05)) },
+    craters: { value: CRATERS.map(([latitude, longitude, size]) => toSpot(latitude, longitude, size)) },
+    rays: { value: CRATERS.map((crater) => crater[3]) },
+  };
+  const picture = { width: WIDTH, height: WIDTH / 2, fragmentShader: mapPainter, uniforms: lists, options: { generateMipmaps: true, minFilter: LinearMipmapLinearFilter } };
   const { target: map, paintPart } = paintInParts(renderer, picture, 16);
   let isPainted = false;
-  let lastTime = 0;
   const { angle, lit } = moonAt(new Date());
   const sunWay = (angle * Math.PI) / 180;
   const uniforms: Record<string, IUniform> = {
@@ -176,12 +189,7 @@ export function createMoon(renderer: WebGLRenderer, order: number) {
     isReady: () => isPainted,
     /** "radius" is how big the moon is on the screen, in real pixels. */
     update(time: number, radius: number) {
-      if (!isPainted) {
-        isPainted = paintPart();
-        // When the clock stands still, this is the last picture for a while. Then it has to be finished.
-        while (!isPainted && time === lastTime) isPainted = paintPart();
-        lastTime = time;
-      }
+      if (!isPainted) isPainted = paintPart();
       // It starts with the side that we know, and turns slowly to the side that nobody saw before 1959.
       setSpin(uniforms.spin.value, 0.12, 0.12 + (time / TURN_TIME) * Math.PI * 2);
       uniforms.detail.value = findDetail(radius);
