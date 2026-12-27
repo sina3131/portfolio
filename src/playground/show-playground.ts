@@ -564,6 +564,13 @@ export function showPlayground(
     for (let i = 0; i < rounds && performance.now() < end; i++) train(network, settings.training);
   }
 
+  const tellNews = () =>
+    tell({
+      descent: descent.news(),
+      rounds: network.rounds,
+      right: progress > 0 ? shareRight(network, settings.training.picture) : 0,
+    });
+
   function draw(time: number) {
     frame = 0;
     if (!width || !height) return;
@@ -611,11 +618,7 @@ export function showPlayground(
 
     if (time - lastNews > 400 || isCalm) {
       lastNews = time;
-      tell({
-        descent: descent.news(),
-        rounds: network.rounds,
-        right: progress > 0 ? shareRight(network, settings.training.picture) : 0,
-      });
+      tellNews();
     }
     if ((!isPaused && !isCalm) || progress !== goal || cosmos?.isMoving()) requestDraw();
     else lastTime = 0;
@@ -794,6 +797,8 @@ export function showPlayground(
     pause(next: boolean) {
       isPaused = next;
       lastTime = 0;
+      // The text is a little behind the picture. When everything stops, both must say the same.
+      if (next) tellNews();
       requestDraw();
     },
     stop() {

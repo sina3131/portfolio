@@ -30,9 +30,10 @@ test("pause stops the learning", async ({ page }) => {
   const round = page.getByText(/^Round \d+/);
   await expect(round).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
-  await page.waitForTimeout(400);
+  // The text must be right as soon as the button has changed, also when the next picture takes a while.
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
   const before = await round.textContent();
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1500);
   expect(await round.textContent()).toBe(before);
 });
 
