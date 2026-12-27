@@ -127,13 +127,11 @@ export function createHelmet(paints: Paints, sun: Vector3, scale: number) {
 
   // ---- The glass ----
   const glass = createGlass(sun);
-  for (const [size, order] of [[0.965, 5], [0.985, 6]]) {
-    const pane = new Mesh(loft(windowEdge(0.965), (way) => shellSize(way) * size, { middle: MIDDLE, rings: 36, isWindow: true }), glass);
-    pane.renderOrder = order;
-    root.add(pane);
-  }
+  const pane = new Mesh(loft(windowEdge(0.965), (way) => shellSize(way) * 0.985, { middle: MIDDLE, rings: 36, isWindow: true }), glass);
+  pane.renderOrder = 5;
+  root.add(pane);
 
-  // Small lamps in the frame light the face, like in real helmets. They are weak, and warmer than the sky.
+  // Small lamps in the frame light the face behind the dark glass. They are weak, and warmer than the sky.
   for (const [x, y, z, power] of [[0.085, 0.1, 0.1, 0.075], [-0.085, 0.1, 0.1, 0.05], [0, -0.085, 0.135, 0.045]]) {
     const lamp = new PointLight("#ffe6cd", power, 0.42 * scale, 1.6);
     lamp.position.set(x, y, z);
@@ -160,9 +158,9 @@ function patch(edge: Vector3[], size: number) {
 }
 
 /**
- * Clear glass with a very thin coat. It is almost nothing where we look straight through it, and a
- * mirror where we see it from the side. What it mirrors is what is really out there: the sun, the edge
- * of the blue planet, and the dark.
+ * Dark glass, like in sunglasses. About a tenth of the light comes through where the eyes are, and almost
+ * nothing anywhere else, so we see who is in there but no details. Dark glass is a good mirror, and what
+ * it mirrors is what is really out there: the sun, the blue planet, the Milky Way and the stars.
  */
 function createGlass(sun: Vector3) {
   return new ShaderMaterial({
@@ -186,9 +184,15 @@ function createGlass(sun: Vector3) {
         vec3 light = vec3(1.0, 0.93, 0.82) * (90.0 * smoothstep(0.9965, 0.9985, towards) + 1.6 * pow(max(0.0, towards), 60.0) + 0.55 * pow(max(0.0, towards), 9.0));
         // The planet fills everything below. Its air makes a bright line at the edge.
         float above = way.y + 0.52 - 0.1 * way.x;
-        light += planet * (smoothstep(0.02, -0.5, above) * 0.8 + 1.1 * exp(-abs(above) * 16.0));
+        light += planet * (smoothstep(0.02, -0.5, above) * 1.3 + 2.4 * exp(-abs(above) * (above > 0.0 ? 26.0 : 9.0)));
         // The Milky Way, as a soft stripe.
-        light += vec3(0.05, 0.06, 0.08) * exp(-pow(dot(way, normalize(vec3(0.35, 0.8, -0.35))) * 5.0, 2.0));
+        float band = exp(-pow(dot(way, normalize(vec3(0.5, 0.75, -0.3))) * 3.6, 2.0));
+        light += vec3(0.16, 0.18, 0.26) * band * smoothstep(-0.1, 0.4, above);
+        // Stars: one in some of the cells of a net around us.
+        vec3 cell = floor(way * 26.0);
+        vec3 spot = fract(sin(vec3(dot(cell, vec3(12.99, 78.23, 37.72)), dot(cell, vec3(39.35, 11.14, 83.16)), dot(cell, vec3(73.16, 52.24, 9.15)))) * 43758.5);
+        float star = smoothstep(0.16, 0.0, length(fract(way * 26.0) - 0.3 - 0.4 * spot)) * step(0.72, spot.x);
+        light += vec3(0.85, 0.93, 1.1) * star * spot.y * 5.0 * smoothstep(0.0, 0.3, above);
         return light + vec3(0.004, 0.006, 0.012);
       }
 
@@ -197,13 +201,13 @@ function createGlass(sun: Vector3) {
         vec3 n = normalize(facing);
         if (dot(n, us) < 0.0) n = -n;
         float straight = dot(n, us);
-        float mirror = 0.045 + 0.955 * pow(1.0 - straight, 5.0);
+        float mirror = 0.1 + 0.9 * pow(1.0 - straight, 4.0);
         // The coat gives the glass a hint of gold in the middle and blue at the edge.
         vec3 coat = mix(vec3(0.72, 0.95, 1.3), vec3(1.25, 1.0, 0.74), smoothstep(0.25, 0.9, straight));
         vec3 light = sky(reflect(-us, n)) * mirror * coat;
-        // The top is a little darker, against the sun.
-        float shade = 0.02 + 0.3 * pow(1.0 - straight, 3.0) + 0.22 * smoothstep(0.075, 0.13, own.y);
-        gl_FragColor = vec4(light + vec3(0.02, 0.035, 0.06) * pow(1.0 - straight, 2.5), clamp(shade, 0.0, 0.7));
+        float eyes = exp(-pow((own.y - 0.022) / 0.027, 2.0) - pow(abs(own.x) / 0.06, 4.0));
+        float through = mix(0.004, 0.1, eyes) * smoothstep(0.1, 0.75, straight);
+        gl_FragColor = vec4(light + vec3(0.004, 0.007, 0.013), 1.0 - through);
       }
     `,
     uniforms: { sun: { value: sun }, planet: { value: new Color(0.16, 0.42, 1) } },
