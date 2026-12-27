@@ -95,7 +95,8 @@ test("a hand shows how the line works, until the visitor has done it", async ({ 
   await page.goto("/short");
   const hand = page.locator(".space-hand");
   const isThere = () => hand.evaluate((element) => Number(getComputedStyle(element).opacity) > 0.9);
-  await expect.poll(isThere, { timeout: 40_000 }).toBe(true);
+  // The hand needs about twenty frames, and without a graphics card one frame can take more than a second.
+  await expect.poll(isThere, { timeout: 65_000 }).toBe(true);
   // It only shows. It never goes anywhere by itself.
   await expect(hand).toHaveAttribute("data-down");
   await expect(page).toHaveURL("/short");
