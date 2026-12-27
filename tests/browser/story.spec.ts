@@ -6,7 +6,7 @@ const ship = "canvas[data-ship]";
 test("a visitor can fly the whole mission", async ({ page }) => {
   // These computers have no graphics card, so twelve pages with 3D take a while.
   test.slow();
-  const patience = { timeout: 20_000 };
+  const patience = { timeout: 25_000 };
   await page.goto("/");
   await page.getByRole("link", { name: "Build a starship with me" }).click();
 
@@ -22,7 +22,7 @@ test("a visitor can fly the whole mission", async ({ page }) => {
 
 test("the ship stays when the hull opens, and the back button works", async ({ page }) => {
   await page.goto("/mission/1");
-  await expect(page.locator(ship)).toHaveAttribute("data-ship", "ready", { timeout: 20_000 });
+  await expect(page.locator(ship)).toHaveAttribute("data-ship", "ready", { timeout: 25_000 });
   await page.locator(ship).evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
   await page.getByRole("link", { name: "Look under the hull" }).click();
   await expect(page).toHaveURL("/mission/1/underneath");

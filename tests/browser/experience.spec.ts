@@ -7,7 +7,7 @@ test.describe("with less motion", () => {
   test("a visitor goes from the line into a project, and back one level at a time", async ({ page }) => {
     await page.goto("/short");
     await page.getByRole("link", { name: /^Substorm/ }).click();
-    await expect(page).toHaveURL("/experience/substorm", { timeout: 15_000 });
+    await expect(page).toHaveURL("/experience/substorm");
     await page.locator("canvas").evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
 
     await page.getByRole("link", { name: /^Matching people and jobs/ }).click();
@@ -76,7 +76,7 @@ test("the flight from the page into a company arrives", async ({ page }) => {
   await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
   await page.getByRole("link", { name: /^Eggsplain/ }).dispatchEvent("click");
   // The test computers have no graphics card, so the universe takes a while to start there.
-  await expect(page).toHaveURL("/experience/eggsplain", { timeout: 15_000 });
+  await expect(page).toHaveURL("/experience/eggsplain");
   await expect(page.getByRole("link", { name: /^An ad platform/ })).toBeVisible();
 });
 
@@ -95,8 +95,8 @@ test("a hand shows how the line works, until the visitor has done it", async ({ 
   await page.goto("/short");
   const hand = page.locator(".space-hand");
   const isThere = () => hand.evaluate((element) => Number(getComputedStyle(element).opacity) > 0.9);
-  // The hand needs about twenty frames, and without a graphics card one frame can take more than a second.
-  await expect.poll(isThere, { timeout: 65_000 }).toBe(true);
+  // The hand needs about twenty frames, and without a graphics card one frame can take some seconds.
+  await expect.poll(isThere, { timeout: 120_000 }).toBe(true);
   // It only shows. It never goes anywhere by itself.
   await expect(hand).toHaveAttribute("data-down");
   await expect(page).toHaveURL("/short");
