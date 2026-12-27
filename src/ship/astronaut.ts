@@ -8,7 +8,7 @@ export type Person = {
   /** The colour of the suit, and of its stripes. Real crews use stripes to tell who is who. */
   suit: string;
   stripes: string;
-  /** A helmet that people can look into. The face comes from somewhere else. */
+  /** Somebody comes close to this suit. It has no helmet yet, because that one comes from src/about. */
   isOpen?: boolean;
 };
 
@@ -41,7 +41,7 @@ export const thumbUp: Pose = { ...resting, shoulders: [[-0.7, 0.35, 0], [-1.05, 
 
 /** An astronaut in a full spacesuit, about 1.9 tall. It looks along the z axis. */
 export function createAstronaut(paints: Paints, { name, suit, stripes, isOpen }: Person) {
-  const { steel, black, dark, white, visor, bubble, lining, bright, ice, red, gold, grey, sign } = paints;
+  const { steel, black, dark, white, visor, bright, ice, red, gold, grey, sign } = paints;
   const cloth = paints.suit(suit);
   const stripe = paints.suit(stripes);
   const joints: Record<string, Group> = {};
@@ -74,12 +74,13 @@ export function createAstronaut(paints: Paints, { name, suit, stripes, isOpen }:
     add(cloth, turned([[0.12, 0.185], [0.17, 0.215], [0.3, 0.25], [0.42, 0.255], [0.5, 0.225], [0.56, 0.16], [0.58, 0.1]], "y", 36), { size: [1, 1, 0.8] });
     add(stripe, turned([[0.135, 0.2], [0.165, 0.216]], "y", 36), { size: [1, 1, 0.82] });
     // The ring that the helmet locks into.
-    add(steel, turned(sharp([[0.55, 0.13], [0.55, 0.165], [0.6, 0.165], [0.6, 0.145]]), "y", 36));
+    if (isOpen) add(cloth, turned([[0.5, 0.2], [0.54, 0.176], [0.575, 0.163], [0.59, 0.158], [0.59, 0.14]], "y", 72), { size: [1, 1, 0.98] });
+    else add(steel, turned(sharp([[0.55, 0.13], [0.55, 0.165], [0.6, 0.165], [0.6, 0.145]]), "y", 36));
     // The box on the chest: a small screen, switches, and hoses for air and water.
     add(white, box(0.25, 0.19, 0.11, 0.018), { at: [0, 0.36, 0.22] });
     add(black, box(0.12, 0.05, 0.01, 0.004), { at: [-0.045, 0.405, 0.277] });
     if (!isOpen) add(ice, box(0.1, 0.03, 0.004), { at: [-0.045, 0.405, 0.2835] });
-    add(red, ball(0.009, 8), { at: [0.05, 0.415, 0.278] });
+    add(isOpen ? steel : red, ball(0.009, 16), { at: [0.05, 0.415, 0.278] });
     for (const [x, y] of [[-0.085, 0.33], [-0.03, 0.33], [0.025, 0.33], [0.08, 0.33]]) {
       add(grey, turned(sharp([[0, 0.016], [0.022, 0.014], [0.022, 0]]), "y", 14), { at: [x, y, 0.275], turn: [Math.PI / 2, 0, 0] });
       add(black, box(0.005, 0.02, 0.006), { at: [x, y, 0.299] });
@@ -89,22 +90,26 @@ export function createAstronaut(paints: Paints, { name, suit, stripes, isOpen }:
       add(paint, pipe([[side * 0.1, 0.29, 0.26], [side * 0.18, 0.22, 0.25], [side * 0.25, 0.22, 0.12], [side * 0.26, 0.28, -0.05], [side * 0.2, 0.32, -0.18]], 0.017, 40, 10));
       // Straps and hooks at the waist. Tools and the safety line hang here.
       add(steel, turned([[0, 0.022], [0.008, 0.028], [0.016, 0.022]], "y", 16), { at: [side * 0.19, 0.1, 0.05], turn: [0, 0, 1.4] });
-      add(cloth, box(0.05, 0.33, 0.02, 0.008), { at: [side * 0.13, 0.375, 0.198], turn: [-0.12, 0, side * -0.06] });
+      if (!isOpen) add(cloth, box(0.05, 0.33, 0.02, 0.008), { at: [side * 0.13, 0.375, 0.198], turn: [-0.12, 0, side * -0.06] });
     }
 
     // The backpack: air, cooling, battery and radio. With small jets, so that nobody drifts away.
-    add(white, box(0.5, 0.68, 0.22, 0.035), { at: [0, 0.35, -0.3] });
-    add(white, box(0.42, 0.2, 0.18, 0.03), { at: [0, 0.76, isOpen ? -0.34 : -0.29] });
-    add(stripe, box(0.505, 0.035, 0.224, 0.01), { at: [0, 0.53, -0.3] });
-    add(grey, box(0.36, 0.34, 0.02, 0.01), { at: [0, 0.32, -0.414] });
-    for (const y of [0.24, 0.32, 0.4]) add(black, box(0.28, 0.012, 0.012), { at: [0, y, -0.424] });
-    add(dark, box(0.46, 0.1, 0.24, 0.02), { at: [0, -0.02, -0.29] });
+    // Behind a face that people look at, it hangs lower and is smaller.
+    const share = isOpen ? 0.82 : 1;
+    const pack: typeof add = (paint, shape, { at = [0, 0, 0], ...place } = {}) =>
+      add(paint, shape.scale(share, share, share), { at: [at[0] * share, at[1] * share - (isOpen ? 0.1 : 0), at[2] * share - (isOpen ? 0.045 : 0)], ...place });
+    pack(white, box(0.5, 0.68, 0.22, 0.035), { at: [0, 0.35, -0.3] });
+    pack(white, box(0.42, 0.2, 0.18, 0.03), { at: [0, 0.76, -0.29] });
+    pack(stripe, box(0.505, 0.035, 0.224, 0.01), { at: [0, 0.53, -0.3] });
+    pack(grey, box(0.36, 0.34, 0.02, 0.01), { at: [0, 0.32, -0.414] });
+    for (const y of [0.24, 0.32, 0.4]) pack(black, box(0.28, 0.012, 0.012), { at: [0, y, -0.424] });
+    pack(dark, box(0.46, 0.1, 0.24, 0.02), { at: [0, -0.02, -0.29] });
     for (const x of [-0.26, 0.26]) {
-      add(dark, box(0.05, 0.6, 0.09, 0.012), { at: [x, 0.35, -0.33] });
-      for (const y of [0.12, 0.58]) for (const turn of [0, Math.PI / 2]) add(steel, turned([[0, 0.008], [0.028, 0.018]], "y", 12), { at: [x * 1.09, y, -0.33], turn: [turn, 0, x > 0 ? -1.2 : 1.2] });
-      add(steel, bar([x * 0.8, 0.86, -0.29], [x * 0.8, 0.98, -0.31], 0.005, 6));
+      pack(dark, box(0.05, 0.6, 0.09, 0.012), { at: [x, 0.35, -0.33] });
+      for (const y of [0.12, 0.58]) for (const turn of [0, Math.PI / 2]) pack(steel, turned([[0, 0.008], [0.028, 0.018]], "y", 12), { at: [x * 1.09, y, -0.33], turn: [turn, 0, x > 0 ? -1.2 : 1.2] });
+      pack(steel, bar([x * 0.8, 0.86, -0.29], [x * 0.8, 0.98, -0.31], 0.005, 6));
     }
-    add(bright, ball(0.012, 8), { at: [0.17, 0.87, -0.29] });
+    pack(bright, ball(0.012, 8), { at: [0.17, 0.87, -0.29] });
   });
 
   // The name on the chest, and the patch of the mission.
@@ -119,8 +124,8 @@ export function createAstronaut(paints: Paints, { name, suit, stripes, isOpen }:
     pen.fillText(name.toUpperCase(), wide / 2 + 2, tall / 2 + 3);
   });
   const tag = new Mesh(new PlaneGeometry(0.13, 0.0325), label);
-  tag.position.set(0, 0.49, 0.2105);
-  tag.rotation.set(-0.2, 0, 0);
+  tag.position.set(0, isOpen ? 0.524 : 0.49, isOpen ? 0.193 : 0.2105);
+  tag.rotation.set(isOpen ? -0.54 : -0.2, 0, 0);
   body.add(tag);
 
   if (isOpen) {
@@ -144,7 +149,7 @@ export function createAstronaut(paints: Paints, { name, suit, stripes, isOpen }:
     const screen = new Mesh(new PlaneGeometry(0.104, 0.034), heart);
     screen.position.set(-0.045, 0.405, 0.2835);
     body.add(screen);
-    addClearHelmet();
+    addJoint("head", body, [0, 0.6, 0], () => {});
   }
   else addGoldHelmet();
 
@@ -236,38 +241,6 @@ export function createAstronaut(paints: Paints, { name, suit, stripes, isOpen }:
     });
     frame.add(steel, pipe(edge, 0.011, 96, 8));
     joints.head.add(window, frame.build().solid);
-  }
-
-  /** A bubble of glass in front, and a hard shell with a soft lining behind the head. */
-  function addClearHelmet() {
-    addJoint("head", body, [0, 0.6, 0], ({ add }) => {
-      const back = (radius: number) => new SphereGeometry(radius, 64, 48, Math.PI * 1.03, Math.PI * 0.94, 0, Math.PI * 0.86);
-      add(white, back(0.206), { at: [0, 0.168, -0.004] });
-      add(lining, back(0.197), { at: [0, 0.168, 0.0] });
-      // The rim that the glass is locked into, over the head from one side to the other.
-      const rim = (radius: number, thick: number) => pipe(Array.from({ length: 41 }, (_, i): Point => {
-        const angle = -0.24 * Math.PI + (i / 40) * Math.PI * 1.48;
-        return [Math.cos(angle) * radius, 0.168 + Math.sin(angle) * radius, 0.012];
-      }), thick, 160, 12);
-      add(steel, rim(0.205, 0.0085));
-      add(black, rim(0.1965, 0.006));
-      add(stripe, rim(0.211, 0.004), { at: [0, 0, -0.022] });
-      // The ring around the neck, with the lock on it.
-      add(steel, turned(sharp([[-0.05, 0.15], [-0.05, 0.176], [-0.03, 0.184], [0.004, 0.184], [0.012, 0.176], [0.012, 0.15]]), "y", 72));
-      add(dark, turned(sharp([[-0.022, 0.183], [-0.022, 0.188], [-0.006, 0.188], [-0.006, 0.183]]), "y", 72));
-      add(ice, turned(sharp([[0.0105, 0.158], [0.0135, 0.158], [0.0135, 0.163], [0.0105, 0.163]]), "y", 72));
-      for (const angle of [-0.9, 0, 0.9]) add(steel, box(0.05, 0.026, 0.016, 0.005), { at: [Math.sin(angle) * 0.19, -0.014, Math.cos(angle) * 0.19], turn: [0, angle, 0] });
-      // Lamps on both sides, and the arm of the microphone.
-      for (const side of [1, -1]) {
-        add(dark, box(0.034, 0.1, 0.09, 0.012), { at: [side * 0.221, 0.2, -0.02] });
-        add(steel, turned(sharp([[-0.008, 0.034], [0.01, 0.034], [0.01, 0.02]]), "x", 32), { at: [side * 0.232, 0.13, -0.02] });
-        for (const y of [0.18, 0.222]) add(bright, ball(0.0095, 14), { at: [side * 0.221, y, 0.026], size: [1, 1, 0.4] });
-      }
-    });
-    const glass = new Mesh(new SphereGeometry(0.199, 72, 48, Math.PI * 0.0, Math.PI, 0, Math.PI * 0.86), bubble);
-    glass.position.set(0, 0.168, 0.006);
-    glass.renderOrder = 5;
-    joints.head.add(glass);
   }
 
   function hold(thing: Group, hand: "left" | "right", at: Point) {

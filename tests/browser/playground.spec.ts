@@ -10,7 +10,7 @@ test("big steps throw the dots off the map", async ({ page }) => {
   await page.getByRole("button", { name: "Try the settings" }).click();
   await slide(page, "Step size", "End");
   // The test computers have no graphics card, so the universe takes a while to start there.
-  await expect(page.getByText("The steps are too big")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("The steps are too big")).toBeVisible();
 });
 
 test("the landscape turns into a network that learns", async ({ page }) => {
@@ -44,7 +44,7 @@ test("without motion, the result is there at once", async ({ page }) => {
 
 test("the universe opens behind both pages", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready", { timeout: 15_000 });
+  await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
   await page.getByRole("link", { name: "Neural network" }).click();
   await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "ready");
 });
@@ -64,7 +64,7 @@ test("without 3D, the front page still works", async ({ page }) => {
     } as typeof original;
   });
   await page.goto("/");
-  await expect(page.getByText(/found the lowest valley/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/found the lowest valley/)).toBeVisible();
   await expect(page.locator("[data-cosmos]")).toHaveAttribute("data-cosmos", "loading");
   await page.getByRole("link", { name: "Neural network" }).click();
   await expect(page.getByText(/^Round \d+/)).toBeVisible();

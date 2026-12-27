@@ -8,7 +8,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: "list",
   // These computers draw all 3D without a graphics card, and other tests do it at the same time.
-  expect: { timeout: 15_000 },
+  // GitHub's machines can be a third slower from one day to the next, so the limits only catch what is stuck.
+  timeout: 60_000,
+  expect: { timeout: 20_000 },
   use: { baseURL: `http://localhost:${port}` },
   projects: [
     { name: "computer", use: { ...devices["Desktop Chrome"] } },

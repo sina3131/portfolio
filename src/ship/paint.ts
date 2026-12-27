@@ -330,22 +330,6 @@ export function createPaints() {
   const suit = (colour: string) => keep(new MeshStandardMaterial({ color: colour, roughness: 0.86, bumpMap: cloth, bumpScale: 1.1 }));
   const visor = keep(new MeshPhysicalMaterial({ color: "#f0b145", roughness: 0.07, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2 }));
 
-  /** Clear glass: only its edge and what it mirrors can be seen. */
-  const bubble = keep(new MeshPhysicalMaterial({ color: "#000000", roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12, envMapIntensity: 0.02, specularIntensity: 0.35, depthWrite: false }));
-  bubble.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `#include <opaque_fragment>
-      vec3 bend = normalize(normal);
-      float rimLight = pow(1.0 - abs(dot(normalize(vViewPosition), bend)), 3.0);
-      // The bright side of the sky, as a thin curved strip near the edge of the glass.
-      float strip = smoothstep(0.7, 0.76, length(bend.xy)) * smoothstep(0.88, 0.8, length(bend.xy)) * smoothstep(0.25, 0.8, dot(normalize(bend.xy + 0.0001), normalize(vec2(-0.8, 0.6))));
-      vec3 mirrored = outgoingLight + vec3(0.14, 0.26, 0.5) * rimLight + vec3(1.0, 0.95, 0.88) * strip * 0.3;
-      gl_FragColor = vec4(mirrored, clamp(0.015 + 0.25 * rimLight + 0.22 * strip, 0.0, 0.9));`,
-    );
-  };
-  const lining = keep(new MeshStandardMaterial({ color: "#12161d", roughness: 0.95, bumpMap: cloth, bumpScale: 1.4, side: DoubleSide }));
-
   /** Lines and glass of light: what is only planned, or what the cut has opened. */
   function createPlan() {
     const ghost = { value: 0 };
@@ -380,7 +364,7 @@ export function createPaints() {
     return word;
   }
 
-  return { ...paints, createWord, visor, bubble, lining, suit, sign: (...sign: Parameters<typeof createSign>) => open(keep(createSign(...sign))), createPlan, cut, dispose: () => made.forEach((one) => one.dispose()) };
+  return { ...paints, createWord, visor, suit, sign: (...sign: Parameters<typeof createSign>) => open(keep(createSign(...sign))), createPlan, cut, dispose: () => made.forEach((one) => one.dispose()) };
 }
 
 export type Paints = ReturnType<typeof createPaints>;
