@@ -9,24 +9,27 @@ import { isSmallScreen } from "@/universe/maps";
 import { createMirror } from "@/universe/mirror";
 import { hasNoGraphicsCard } from "@/universe/power";
 import { createSky, nebula } from "@/universe/sky";
-import { createFace } from "./face";
+import { createHead } from "./head";
+import { createHelmet } from "./helmet";
 import { createThing, type Thing, type ThingName } from "./things";
 
 const VIEW = 35;
 /** One metre of the suit, in this world. */
-const METRE = 4.1;
+const METRE = 7.2;
 const LONGEST_FRAME = 0.1;
+/** Alisina looks a little to the side, like in the photo. Then the eyes look at us. */
+const LOOKS_ASIDE = -0.27;
 const SUN = new Vector3(-0.72, 0.5, 0.52).normalize();
 
 /** Where the five things are, around Alisina. */
 const PLACES: Record<ThingName, [number, number, number]> = {
-  landing: [-1.72, 1.12, -0.9],
-  languages: [0.02, 1.98, -1.9],
-  relay: [1.86, 1.12, -0.7],
-  family: [1.84, -0.36, 0.7],
-  birth: [-1.68, -0.36, 0.7],
+  landing: [-1.98, 1.36, -0.6],
+  languages: [0.02, 2.12, -1.6],
+  relay: [1.72, 1.3, -0.6],
+  family: [1.98, -0.06, 0.1],
+  birth: [-1.8, -0.06, 0.1],
 };
-const SIZE = 0.47;
+const SIZE = 0.43;
 
 type Settings = {
   /** The thing that we are at, or null for the portrait. */
@@ -100,14 +103,22 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
   const person = createAstronaut(paints, { name: "Alisina", suit: "#e6eaf1", stripes: "#24406f", isOpen: true });
   person.setPose({ ...resting, head: [0, 0, 0], body: [0.03, 0, 0], shoulders: [[-0.3, 0.16, 0], [-0.26, 0.15, 0]], elbows: [-0.62, -0.7] });
   person.root.scale.setScalar(METRE);
+  /** From the neck of the suit to the middle of the helmet, and from the feet. */
+  const NECK = 0.162;
   /** The middle of the helmet is the middle of this world. */
-  const HEAD = 1.02 + 0.6 + 0.168;
+  const HEAD = 1.02 + 0.6 + NECK;
   scene.add(person.root);
-  createFace(SUN)
-    .then((face) => {
+  const helmet = createHelmet(paints, SUN, METRE);
+  helmet.position.y = NECK;
+  person.joints.head.add(helmet);
+  /** The head turns inside the helmet, like a real one. */
+  let head: Group | null = null;
+  createHead(paints)
+    .then((made) => {
       if (isGone) return;
-      face.position.set(-0.004, 0.158, 0.03);
-      person.joints.head.add(face);
+      head = made;
+      head.position.y = NECK - 0.006;
+      person.joints.head.add(head);
       requestDraw();
     })
     // Without the photo there is still an astronaut.
@@ -117,7 +128,7 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
 
   type Item = Thing & { name: ThingName; place: Vector3; call: ReturnType<typeof createFollower>; near: ReturnType<typeof createFollower> };
   const items: Item[] = [];
-  const path = new CatmullRomCurve3([...Object.values(PLACES).map((place) => new Vector3(...place)).slice(0, 4), new Vector3(0, -1.75, 2.1), new Vector3(...PLACES.birth)], true, "centripetal");
+  const path = new CatmullRomCurve3([...Object.values(PLACES).map((place) => new Vector3(...place)).slice(0, 4), new Vector3(0, -1.9, -2.2), new Vector3(...PLACES.birth)], true, "centripetal");
   const orbit = new Line(
     new BufferGeometry().setFromPoints(path.getPoints(300)),
     new ShaderMaterial({
@@ -167,7 +178,7 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
     } else {
       turn.target = dragged.turn;
       tilt.target = 0.03 + dragged.tilt;
-      distance.target = isWide ? Math.max(8.1, 12.4 / shape) : Math.max(7.6, 8.4 / shape);
+      distance.target = isWide ? Math.max(8.1, 13.3 / shape) : Math.max(7.6, 8.4 / shape);
     }
     asideX.target = isWide ? -0.185 : 0;
     if (isCalm) finish();
@@ -226,11 +237,13 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
 
     // Without weight nobody is ever completely still.
     const breath = Math.sin(clock * 1.25);
-    person.root.position.set(0, -HEAD * METRE + 0.045 * Math.sin(clock * 0.41), 0);
+    person.root.position.set(0, -HEAD * METRE - 0.12 + 0.045 * Math.sin(clock * 0.41), 0);
     person.root.rotation.set(0.012 * Math.sin(clock * 0.33), 0.05 + 0.03 * Math.sin(clock * 0.27), 0.012 * Math.sin(clock * 0.37));
     person.joints.body.scale.set(1 + 0.004 * breath, 1, 1 + 0.007 * breath);
-    // The head follows the visitor a little, but never further than the photo allows.
-    person.joints.head.rotation.set(0.02 * Math.sin(clock * 0.53) + lookY.value * 0.07, lookX.value * 0.16 + 0.02 * Math.sin(clock * 0.31), 0.012 * Math.sin(clock * 0.47));
+    // The head follows the visitor, and the helmet follows the head, but less.
+    const [nod, look] = [0.02 * Math.sin(clock * 0.53) + lookY.value * 0.1, lookX.value * 0.2 + 0.03 * Math.sin(clock * 0.31)];
+    person.joints.head.rotation.set(nod * 0.3, LOOKS_ASIDE * 0.3 + look * 0.35, 0.012 * Math.sin(clock * 0.47));
+    head?.rotation.set(nod * 0.7, LOOKS_ASIDE * 0.7 + look * 0.65, 0.02);
     for (const [side, which] of [[1, "left"], [-1, "right"]] as const) person.joints[`${which}Elbow`].rotation.x = -0.64 + 0.03 * Math.sin(clock * 0.5 + side);
     person.root.visible = !here || distance.value > 3;
 
@@ -283,9 +296,9 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
       const [across, down] = [event.clientX - pressed.x, event.clientY - pressed.y];
       if (Math.hypot(across, down) > 7) pressed.hasMoved = true;
       if (pressed.hasMoved) {
-        // The photo shows Alisina from one side, so nobody can walk around them. The other things are free.
-        const [most, high] = here ? [1.3, 0.8] : [0.3, 0.16];
-        dragged = { turn: Math.min(most, Math.max(-most, pressed.turn - across * 0.004)), tilt: Math.min(high, Math.max(-high, pressed.tilt + down * 0.003)) };
+        // The photo shows more of one cheek than of the other, so that is the side to walk around to.
+        const [least, most, high] = here ? [-1.3, 1.3, 0.8] : [-0.22, 0.95, 0.3];
+        dragged = { turn: Math.min(most, Math.max(least, pressed.turn - across * 0.004)), tilt: Math.min(high, Math.max(-high, pressed.tilt + down * 0.003)) };
         aim();
       }
       return;
