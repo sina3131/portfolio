@@ -206,7 +206,7 @@ function createGlass(sun: Vector3) {
         vec3 coat = mix(vec3(0.72, 0.95, 1.3), vec3(1.25, 1.0, 0.74), smoothstep(0.25, 0.9, straight));
         vec3 light = sky(reflect(-us, n)) * mirror * coat;
         float eyes = exp(-pow((own.y - 0.022) / 0.027, 2.0) - pow(abs(own.x) / 0.06, 4.0));
-        float through = mix(0.006, 0.13, eyes) * smoothstep(0.1, 0.75, straight);
+        float through = mix(0.004, 0.1, eyes) * smoothstep(0.1, 0.75, straight);
         gl_FragColor = vec4(light + vec3(0.004, 0.007, 0.013), 1.0 - through);
       }
     `,
