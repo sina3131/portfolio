@@ -34,7 +34,7 @@ export function createFlame(radius: number, length: number, tint: string) {
         float fade = pow(1.0 - along, 2.6) + 0.55 * exp(-along * 22.0);
         float shiver = 0.92 + 0.08 * sin(time * 61.0) * sin(time * 37.0 + along * 9.0);
         vec3 colour = mix(tint, vec3(1.0, 0.97, 0.92), clamp(exp(-along * 7.0) * soft * 1.2, 0.0, 1.0));
-        gl_FragColor = vec4(colour, soft * fade * shiver * power * 0.95);
+        gl_FragColor = vec4(colour * (1.6 + 9.0 * exp(-along * 9.0)), soft * fade * shiver * power * 0.9);
       }
     `,
     uniforms,
@@ -83,7 +83,7 @@ const pointShader = {
     void main() {
       vec2 at = gl_PointCoord * 2.0 - 1.0;
       float far = dot(at, at);
-      gl_FragColor = vec4(mix(light.rgb, vec3(1.0), 0.6 * exp(-far * 14.0)), light.a * (exp(-far * 4.0) - 0.018));
+      gl_FragColor = vec4(2.4 * mix(light.rgb, vec3(1.0), 0.6 * exp(-far * 14.0)), light.a * (exp(-far * 4.0) - 0.018));
     }
   `,
 };
@@ -146,7 +146,7 @@ export function createMessage(count = 90) {
   points.frustumCulled = false;
   points.renderOrder = 15;
   const spot = new Vector3();
-  const [ask, answer] = [new Color("#7fffb0"), new Color("#ffc65c")];
+  const [ask, answer] = [new Color("#7cc8ff"), new Color("#ffc65c")];
   return {
     points,
     /** "time" is how long one way takes. The path bends a little to "side", so that both ways are easy to see. */
@@ -190,7 +190,7 @@ export function createThoughts() {
   nodes.forEach((a, i) => nodes.forEach((b, j) => j > i && Math.abs(b[0] - a[0] - 0.22) < 0.01 && luck() > 0.45 && lines.push(...a, ...b)));
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array(lines), 3));
-  const wires = new LineSegments(geometry, new LineBasicMaterial({ color: "#7fe0a0", transparent: true, opacity: 0.35, depthWrite: false, blending: AdditiveBlending }));
+  const wires = new LineSegments(geometry, new LineBasicMaterial({ color: "#6db8ff", transparent: true, opacity: 0.35, depthWrite: false, blending: AdditiveBlending }));
   const root = new Group();
   const lights = createSpecks(nodes.length);
   root.add(wires, lights.points);
@@ -205,7 +205,7 @@ export function createThoughts() {
       nodes.forEach(([x, y, z], i) => {
         // The wave goes from the first layer to the last.
         const wave = Math.max(0, Math.sin(time * 3.2 - x * 7 + (i % 3) * 0.5)) ** 3;
-        lights.add(at.set(x, y, z), still, { life: 8, size: (0.07 + 0.13 * wave) * strength, tint: wave > 0.5 ? "#d9ffe4" : "#5fe39a" });
+        lights.add(at.set(x, y, z), still, { life: 8, size: (0.07 + 0.13 * wave) * strength, tint: wave > 0.5 ? "#eaf6ff" : "#58aef5" });
       });
       lights.update(0, pixel);
     },

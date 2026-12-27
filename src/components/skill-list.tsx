@@ -18,7 +18,7 @@ export function SkillList() {
           onBlur={() => point(null)}
           className="-mx-3 grid grid-cols-[2rem_1fr] gap-x-3 rounded-xl px-3 py-3 transition-colors hover:bg-ink/10"
         >
-          <span className="grid size-8 place-items-center rounded-full border-[1.5px] border-ink font-semibold tabular-nums">{i + 1}</span>
+          <span className="grid size-8 place-items-center rounded-full border border-ink/35 font-semibold tabular-nums">{i + 1}</span>
           <div className="flex flex-col items-start">
             <h2 className="text-xl leading-tight font-medium text-white">{skill.title}</h2>
             <p className="mt-1">{skill.text}</p>

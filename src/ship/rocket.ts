@@ -15,13 +15,13 @@ const nose = (from: number, length: number, radius: number): [number, number][] 
 /** A rocket that carries cargo, about 4 long. It points along the y axis, and its flame starts at y = 0. */
 export function createRocket(paints: Paints) {
   const { add, build } = createWorkbench();
-  const { white, green, steel, dark, copper, black, silver, grey, warm, bright } = paints;
+  const { white, stripe, steel, dark, copper, black, silver, grey, warm, bright } = paints;
   add(steel, turned([[0.55, 0.42], [2.1, 0.42]], "y", 40));
   for (const y of [0.55, 0.95, 1.35, 1.75, 2.1]) add(grey, turned(sharp([[y - 0.012, 0.42], [y - 0.012, 0.432], [y + 0.012, 0.432], [y + 0.012, 0.42]]), "y", 40));
   add(dark, turned(sharp([[0.32, 0.36], [0.36, 0.44], [0.55, 0.44]]), "y", 40));
   add(dark, turned(sharp([[2.1, 0.425], [2.32, 0.425]]), "y", 40));
   add(white, turned([[2.32, 0.42], [2.95, 0.42], ...nose(2.95, 1.05, 0.42)], "y", 40));
-  add(green, turned(sharp([[2.5, 0.422], [2.5, 0.427], [2.62, 0.427], [2.62, 0.422]]), "y", 40));
+  add(stripe, turned(sharp([[2.5, 0.422], [2.5, 0.427], [2.62, 0.427], [2.62, 0.422]]), "y", 40));
   // Windows, a door for cargo, and a pipe on the outside.
   for (const { angle, i } of around(8)) {
     if (i > 2) continue;
@@ -50,10 +50,10 @@ export function createRocket(paints: Paints) {
 /** A lander for the last kilometres to Mars, about 1.6 tall, with its legs out. */
 export function createLander(paints: Paints) {
   const { add, build } = createWorkbench();
-  const { white, dark, steel, gold, copper, glass, warm, silver, black, green } = paints;
+  const { white, dark, steel, gold, copper, glass, warm, silver, black, stripe } = paints;
   add(gold, turned(sharp([[0.42, 0.5], [0.42, 0.72], [0.78, 0.72], [0.78, 0.5]]), "y", 8));
   add(white, turned([[0.78, 0.52], [0.84, 0.56], [1.12, 0.5], [1.42, 0.3], [1.5, 0.2]], "y", 40));
-  add(green, turned([[0.95, 0.549], [1.0, 0.54]], "y", 40));
+  add(stripe, turned([[0.95, 0.549], [1.0, 0.54]], "y", 40));
   add(dark, turned(sharp([[1.5, 0.2], [1.6, 0.2], [1.6, 0]]), "y", 24));
   for (const { y, z, angle } of around(4, Math.PI / 4)) {
     add(steel, bar([y * 0.62, 0.72, z * 0.62], [y * 1.12, 0.06, z * 1.12], 0.03, 10));

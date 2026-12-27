@@ -1,6 +1,7 @@
-import { FloatType, HalfFloatType, type Texture, type WebGLRenderer } from "three";
+import { FloatType, HalfFloatType, type WebGLRenderer } from "three";
 import { NOISE, paintOnce } from "@/space/paint";
 import { createSheet } from "@/space/sheet";
+import type { Sky } from "@/universe/sky";
 
 /** Lengths are in sizes of the hole itself. The sheet reaches this far from the middle. */
 export const REACH = 13;
@@ -55,7 +56,9 @@ const gasPainter = /* glsl */ `
 `;
 
 const fragmentShader = /* glsl */ `
-  uniform sampler2D discs, bent, gas, clouds;
+  uniform sampler2D discs, bent, gas, clouds, band;
+  uniform mat3 toBand;
+  uniform float strength;
   uniform float time;
   uniform mat4 modelMatrix;
 
@@ -104,21 +107,25 @@ const fragmentShader = /* glsl */ `
     mat3 toWorld = mat3(normalize(modelMatrix[0].xyz), normalize(modelMatrix[1].xyz), normalize(modelMatrix[2].xyz));
     vec3 seen = normalize(normalize(way) + toWorld * (ray.xyz + vec3(0.0, 0.0, 1.0)));
     vec3 sky = texture2D(clouds, vec2(atan(seen.x, seen.z) / 6.2831853 + 0.5, asin(clamp(seen.y, -1.0, 1.0)) / 3.1415927 + 0.5)).rgb;
-    sky = GROUND + sky + vec3(0.85, 1.0, 0.93) * stars(seen);
+    vec3 b = toBand * seen;
+    vec3 river = textureLod(band, vec2(0.5 + atan(b.x, -b.z) / 6.2831853, asin(clamp(b.y, -1.0, 1.0)) / 3.1415927 + 0.5), 0.0).rgb;
+    sky += river * river * 0.35 + vec3(1.0, 1.1, 1.3) * stars(seen);
     sky *= 1.0 - smoothstep(0.35, 0.9, ray.a);
 
     // Far away from the hole we see the real sky again.
     float cover = 1.0 - smoothstep(0.42, 0.72, far);
-    vec3 light = gasSeen.rgb + (1.0 - gasSeen.a) * cover * sky;
+    vec3 light = gasSeen.rgb;
     // Light that went around the hole more than once becomes one thin ring. It is too thin for the pictures.
     light += (1.0 - gasSeen.a) * vec3(1.0, 0.86, 0.68) * 0.9 * exp(-pow((far * REACH - 2.66) * 13.0, 2.0)) * (1.0 - 0.45 * spot.x / max(far, 0.01));
     light += vec3(1.0, 0.62, 0.34) * 0.11 * exp(-far * 5.5) * (1.0 - smoothstep(0.7, 1.0, far)) * (1.0 - smoothstep(0.35, 0.9, ray.a));
-    gl_FragColor = vec4(1.0 - exp(-light * 1.25), max(gasSeen.a, cover));
+    // The disc shines much more than the screen can show. The film makes the hottest part white.
+    light = pow(light, vec3(1.9)) * 7.0 + (1.0 - gasSeen.a) * cover * sky;
+    gl_FragColor = vec4(light, max(gasSeen.a, cover)) * strength;
   }
 `;
 
-/** A black hole with a glowing disc. "clouds" is the picture of the sky that it bends. */
-export function createBlackHole(renderer: WebGLRenderer, clouds: Texture, ground: string) {
+/** A black hole with a glowing disc. It bends the light of the sky behind it. */
+export function createBlackHole(renderer: WebGLRenderer, sky: Sky) {
   const size = window.innerWidth < 768 ? 384 : 640;
   const canMix = renderer.extensions.has("OES_texture_float_linear") && renderer.extensions.has("EXT_color_buffer_float");
   const options = { type: canMix ? FloatType : HalfFloatType };
@@ -129,11 +136,13 @@ export function createBlackHole(renderer: WebGLRenderer, clouds: Texture, ground
 
   const uniforms = {
     time: { value: 0 },
-    clouds: { value: clouds },
+    strength: { value: 1 },
+    clouds: { value: sky.gas },
+    band: { value: sky.band.map },
+    toBand: { value: sky.band.turned },
     ...Object.fromEntries(Object.entries(pictures).map(([name, picture]) => [name, { value: picture.texture }])),
   };
-  const [red, green, blue] = [1, 3, 5].map((i) => (parseInt(ground.slice(i, i + 2), 16) / 255).toFixed(4));
-  const sheet = createSheet(fragmentShader.replace("REACH", REACH.toFixed(1)).replace("GROUND", `vec3(${red}, ${green}, ${blue})`), uniforms, -6);
+  const sheet = createSheet(fragmentShader.replace("REACH", REACH.toFixed(1)), uniforms, -6);
   return {
     sheet,
     update: (time: number) => void (uniforms.time.value = time),

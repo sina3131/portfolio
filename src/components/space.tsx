@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { allTools, companies, experience, findCompany } from "@/content/experience";
+import { companies, experience, findCompany } from "@/content/experience";
 import type { Level, SpaceView } from "@/space/show-space";
 import { GuideHand } from "./guide-hand";
 
 const LEAVE_TIME = 900;
-const spaceCompanies = companies.map((company) => ({ ...company, tools: allTools(company) }));
 
 type Props = {
   level: Level;
@@ -53,16 +52,10 @@ export function Space({ level, isEmbedded = false }: Props) {
     import("@/space/show-space")
       .then(({ showSpace }) => {
         if (isGone) return;
-        const style = getComputedStyle(canvas);
         view.current = showSpace(canvas, {
-          companies: spaceCompanies,
+          companies,
           level: getLevel(),
           isEmbedded,
-          colours: {
-            mark: style.getPropertyValue("--picture-letter").trim(),
-            hot: style.getPropertyValue("--picture-goal-hot").trim(),
-            ground: style.getPropertyValue("--ground").trim(),
-          },
           findLabel: (address) => labels.current.get(address) ?? null,
           hand: handRef.current!,
           choose: (address) => choose(address),

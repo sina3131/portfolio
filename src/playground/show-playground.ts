@@ -1,4 +1,4 @@
-import type { Cosmos } from "@/cosmos/show-cosmos";
+import type { Cosmos, DoorName, DoorPlace } from "@/cosmos/show-cosmos";
 import { createBall, createGlowBall } from "./ball";
 import { createDescent, FALL_TIME, placeOf, strengthOf, type DescentNews } from "./descent";
 import { createGlow } from "./glow";
@@ -54,6 +54,8 @@ export function showPlayground(
   backdrop: HTMLCanvasElement,
   settings: PlaygroundSettings,
   tell: (news: News) => void,
+  /** The star, the ship and the Earth are doors. The page writes their names and decides what a click does. */
+  doors: { place: (places: DoorPlace[]) => void; point: (name: DoorName | null) => void; choose: (name: DoorName) => void },
 ) {
   const brush = canvas.getContext("2d")!;
   const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -86,9 +88,11 @@ export function showPlayground(
   let frame = 0;
   let lastTime = 0;
   let lastNews = 0;
-  let turn = 0.5;
-  const dot = createBall("#ffffff", "#f1fff7", "#8fe0b4");
-  const dotGlow = createGlowBall("#a9ffd0");
+  /** From here, the lowest valley is in the back and the hills roll down towards it. */
+  let base = 2.2;
+  let turn = base;
+  const dot = createBall("#ffffff", "#fff6e6", "#e8b878");
+  const dotGlow = createGlowBall("#ffd9a0");
   /** Pieces of the sun, spread over a round disc. In a change they become the goal of the network. */
   const pieces = Array.from({ length: PIECES }, (_, i) => {
     const [far, angle] = [Math.sqrt((i + 0.5) / PIECES), i * 2.39996];
@@ -163,7 +167,7 @@ export function showPlayground(
       const start = steps[0] ?? now;
       const isGoing = Math.min(1, Math.hypot(now.x - start.x, now.y - start.y) / 0.3) ** 2;
       const visible = strengthOf(runner) * strength * isGoing;
-      // The trail gets thinner and weaker backwards: a white line inside a soft green one.
+      // The trail gets thinner and weaker backwards: a white line inside a soft blue one.
       drawTrail(places, radius * 1.5, style.letter, 0.28 * visible);
       drawTrail(places, radius * 0.4, style.bright, 0.95 * visible);
     }
@@ -206,7 +210,7 @@ export function showPlayground(
   /** The sun floats above the lowest place. */
   function placeSun() {
     const { x, y } = onGround(descent.lowest, LAMP_HEIGHT);
-    return { x, y, radius: Math.min(height * 0.19, width * 0.17), strength: Math.max(0, 1 - progress * 6) };
+    return { x, y, radius: Math.min(height * 0.215, width * 0.2), strength: Math.max(0, 1 - progress * 6) };
   }
 
   /** The universe draws a much better sun behind this picture. This one is for browsers without 3D. */
@@ -575,7 +579,8 @@ export function showPlayground(
       clock += passed;
       glow.move(clock, passed, findCloseness());
       shine = glow.strengthAt(clock);
-      if (!isDragging) turn += passed * 0.00005;
+      // A still sky does not turn, so the landscape in front of it can't turn either.
+      if (!cosmos?.isStill) turn = base + 0.3 * Math.sin(clock * 0.00007);
       if (progress < 1) descent.move(passed);
       if (progress > 0) learn(passed);
     }
@@ -583,6 +588,7 @@ export function showPlayground(
     ripples = ripples.filter((start) => clock - start < RIPPLE_TIME);
     const waves = ripples.map((start) => (clock - start) / RIPPLE_TIME);
     cosmos?.draw({ clock, progress, turn, shine, waves, sun: placeSun() });
+    doors.place(findDoors());
 
     brush.clearRect(0, 0, width, height);
     const boxes = progress > 0 ? placeBoxes() : null;
@@ -611,7 +617,7 @@ export function showPlayground(
         right: progress > 0 ? shareRight(network, settings.training.picture) : 0,
       });
     }
-    if ((!isPaused && !isCalm) || progress !== goal || cosmos?.isReady() === false) requestDraw();
+    if ((!isPaused && !isCalm) || progress !== goal || cosmos?.isMoving()) requestDraw();
     else lastTime = 0;
   }
 
@@ -630,6 +636,28 @@ export function showPlayground(
 
   // ---- The visitor's hand ----
 
+  /** The star follows the landscape, and the others hang in the sky. All places are on the backdrop. */
+  function findDoors(): DoorPlace[] {
+    const { x, y, radius, strength } = placeSun();
+    const { left, top } = findBox();
+    const others = cosmos?.getPlaces().map((door) => ({ ...door, strength })) ?? [];
+    return [{ name: "star" as const, x: x + left, y: y + top, radius, strength }, ...others];
+  }
+  /** The door at a place on this canvas. */
+  function findDoorAt(at: Point) {
+    if (progress > 0) return null;
+    const { left, top } = findBox();
+    return findDoors().find(({ x, y, radius }) => Math.hypot(at.x + left - x, at.y + top - y) < Math.max(radius * 1.08, 30))?.name ?? null;
+  }
+  let pointedAt: DoorName | null = null;
+  function pointAt(name: DoorName | null) {
+    requestDraw();
+    if (name === pointedAt) return;
+    pointedAt = name;
+    canvas.style.cursor = name ? "pointer" : "";
+    doors.point(name);
+  }
+
   let isDragging = false;
   let pressed: { x: number; y: number; turn: number; hasMoved: boolean } | null = null;
 
@@ -640,15 +668,20 @@ export function showPlayground(
 
   function onDown(event: PointerEvent) {
     followHand(event);
-    pressed = { x: event.clientX, y: event.clientY, turn, hasMoved: false };
+    pressed = { x: event.clientX, y: event.clientY, turn: base, hasMoved: false };
   }
 
   function onMove(event: PointerEvent) {
     followHand(event);
+    if (!pressed && event.pointerType === "mouse") pointAt(event.target === canvas && hand ? findDoorAt(hand) : null);
     if (!pressed) return;
     const across = event.clientX - pressed.x;
+    const before = base;
     if (Math.abs(across) > 6) pressed.hasMoved = isDragging = true;
-    if (isDragging) turn = pressed.turn + across * 0.006;
+    if (isDragging && !cosmos?.isStill) {
+      base = pressed.turn + across * 0.006;
+      turn += base - before;
+    }
     requestDraw();
   }
 
@@ -658,10 +691,10 @@ export function showPlayground(
     if (pressed && !pressed.hasMoved && event.target === canvas && progress === 0) {
       const box = canvas.getBoundingClientRect();
       const [x, y] = [event.clientX - box.left, event.clientY - box.top];
-      const sun = placeSun();
       glow.flash(clock, 1);
-      // A click on the sun makes it erupt on that side. Anywhere else, it drops a dot.
-      if (Math.hypot(x - sun.x, y - sun.y) < sun.radius * 1.1) cosmos?.erupt(Math.atan2(sun.y - y, x - sun.x), 1.25);
+      const door = findDoorAt({ x, y });
+      if (door) doors.choose(door);
+      // Anywhere else, a click drops a dot.
       else descent.dropAt(toMap(x, y));
       finishIfCalm();
       requestDraw();
@@ -676,6 +709,7 @@ export function showPlayground(
 
   function onLeave() {
     hand = null;
+    pointAt(null);
     onCancel();
   }
 
@@ -690,8 +724,14 @@ export function showPlayground(
     return { left: own.left - behind.left, top: own.top - behind.top, width, height };
   }
 
-  const watching = new IntersectionObserver(([entry]) => {
-    isVisible = entry.isIntersecting;
+  // On a phone the settings can be on the screen without the picture. The numbers next to them have to go on.
+  const seen = new Set<Element>();
+  const watching = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) seen.add(target);
+      else seen.delete(target);
+    }
+    isVisible = seen.size > 0;
     lastTime = 0;
     requestDraw();
   });
@@ -700,6 +740,7 @@ export function showPlayground(
   resizing.observe(canvas);
   resizing.observe(backdrop);
   watching.observe(canvas);
+  if (canvas.nextElementSibling) watching.observe(canvas.nextElementSibling);
   canvas.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
@@ -714,6 +755,8 @@ export function showPlayground(
       shapeGround();
       requestDraw();
     },
+    /** Draws again, because something in the universe has changed. */
+    refresh: requestDraw,
     /** The first call shows the view at once. Later calls fly to it. */
     showView(view: View) {
       const isFirst = goal === null;

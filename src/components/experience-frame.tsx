@@ -72,7 +72,7 @@ function BackLink({ href, isStrong, children }: { href: string; isStrong?: boole
   return (
     <Link
       href={href}
-      className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-ink px-3 text-[14px] sm:px-4 sm:text-[16px] font-medium outline-offset-3 outline-ink hover:underline focus-visible:outline-3 ${isStrong ? "bg-ink text-ground" : "bg-ground/70"}`}
+      className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/35 px-3 text-[14px] sm:px-4 sm:text-[16px] font-medium outline-offset-3 outline-ink hover:underline focus-visible:outline-3 ${isStrong ? "bg-ink text-ground" : "bg-ground/70"}`}
     >
       {children}
     </Link>

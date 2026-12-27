@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionDownload, ActionLink } from "@/components/action";
-import { Portrait } from "@/components/portrait";
 import { Space } from "@/components/space";
-import { booking, linkedIn } from "@/content/contact";
+import { booking } from "@/content/contact";
+import { credits } from "@/content/credits";
 import { cv, shortVersion } from "@/content/short-version";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function ShortVersion() {
   return (
     <>
-      {/* The line fills the first screen, but the top of the photo shows that there is more. */}
+      {/* The universe fills the first screen, and a little of the text below shows that there is more. */}
       <section aria-labelledby="line" className="relative -mx-4 h-[calc(100svh-4.5rem)] min-h-[34rem] sm:-mx-16">
         <div className="pointer-events-none relative z-10 px-4 sm:px-16 lg:pt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -38,46 +38,21 @@ export default function ShortVersion() {
         </div>
       </section>
 
-      <section aria-labelledby="who" className="relative -mx-4 mt-6 sm:-mx-16 lg:mt-0">
-        <div className="h-[44svh] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[58%]">
-          <Portrait />
-        </div>
-        <div className="flex flex-col items-start justify-center gap-5 px-4 pt-6 sm:px-16 lg:min-h-svh lg:w-[42%] lg:py-14 lg:pr-10">
-          <h2 id="who" className="text-2xl leading-tight font-medium tracking-tight text-balance xl:text-3xl">
-            {shortVersion.opening}
-          </h2>
-          <h3 className="mt-2 font-semibold">{shortVersion.thingsTitle}</h3>
-          <ol className="flex list-decimal flex-col gap-3 pl-5">
-            {shortVersion.things.map(({ title, text }) => (
-              <li key={title}>
-                <strong>{title}</strong> {text}
-              </li>
-            ))}
-          </ol>
-          <div className="mt-2 flex flex-wrap gap-3">
-            <ActionLink href={booking.href} look="strong">
-              {booking.label}
-            </ActionLink>
-            <ActionDownload file={cv}>{shortVersion.toCv}</ActionDownload>
-            <ActionLink href={linkedIn}>{shortVersion.toLinkedIn}</ActionLink>
-          </div>
-        </div>
-      </section>
-
       <div className="mt-10 grid gap-10 lg:my-16 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col gap-4">
-          <h2 className="font-semibold">{shortVersion.toolsTitle}</h2>
+          <h2 className="text-xl font-medium tracking-tight">{shortVersion.toolsTitle}</h2>
           <p>{shortVersion.tools}</p>
           <p>{shortVersion.languages}</p>
           <div className="mt-2 flex flex-wrap gap-3">
             <ActionLink href="/mission/1" look="strong">
               {shortVersion.toStory}
             </ActionLink>
+            <ActionLink href="/about">{shortVersion.toAbout}</ActionLink>
             <ActionLink href="/linkedin-assist">{shortVersion.toProject}</ActionLink>
           </div>
         </div>
         <div className="flex flex-col gap-4">
-          <h2 className="font-semibold">{shortVersion.problemsTitle}</h2>
+          <h2 className="text-xl font-medium tracking-tight">{shortVersion.problemsTitle}</h2>
           <p>{shortVersion.problemsHint}</p>
           <ul className="flex flex-col gap-3">
             {shortVersion.problems.map(({ text, step }) => (
@@ -93,6 +68,11 @@ export default function ShortVersion() {
           </ul>
         </div>
       </div>
+      <p className="pb-8 text-[15px]">
+        <Link href="/credits" className="text-soft underline underline-offset-4 outline-offset-2 focus-visible:outline-3">
+          {credits.link}
+        </Link>
+      </p>
     </>
   );
 }

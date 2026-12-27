@@ -82,10 +82,20 @@ test("the flight from the page into a company arrives", async ({ page }) => {
 
 test("a hand shows how the line works, until the visitor has done it", async ({ page, isMobile }) => {
   test.skip(isMobile, "This one uses a mouse");
+  // The test computers have no graphics card, and then the space is a still picture without a hand.
+  // This makes the page believe that there is one, so that everything moves.
+  await page.addInitScript(() => {
+    const { getParameter } = WebGL2RenderingContext.prototype;
+    const cardName = 0x9246;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      return name === cardName ? "A graphics card" : getParameter.call(this, name);
+    };
+  });
+  test.slow();
   await page.goto("/short");
   const hand = page.locator(".space-hand");
   const isThere = () => hand.evaluate((element) => Number(getComputedStyle(element).opacity) > 0.9);
-  await expect.poll(isThere, { timeout: 15_000 }).toBe(true);
+  await expect.poll(isThere, { timeout: 40_000 }).toBe(true);
   // It only shows. It never goes anywhere by itself.
   await expect(hand).toHaveAttribute("data-down");
   await expect(page).toHaveURL("/short");
@@ -99,7 +109,7 @@ test("a hand shows how the line works, until the visitor has done it", async ({ 
 });
 
 test("somebody who wants less motion reads how it works", async ({ page }) => {
-  const hint = page.getByText("Drag the line to move it");
+  const hint = page.getByText("Drag to look around, and choose a company");
   await page.goto("/short");
   await expect(hint).toBeHidden();
   await page.emulateMedia({ reducedMotion: "reduce" });

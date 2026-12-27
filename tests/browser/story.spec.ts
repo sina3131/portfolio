@@ -49,9 +49,8 @@ test("old links to the scenes still work", async ({ page }) => {
 
 test("a recruiter finds the career line with one click", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "My experience and CV" }).click();
+  await page.getByRole("link", { name: /^My experience/ }).click();
   await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Alisina Faramarzi/ })).toBeVisible();
 
   const download = page.waitForEvent("download");
   const cv = page.getByRole("link", { name: "My CV", exact: true });
@@ -71,8 +70,32 @@ test("a visitor can book a call where they decide to get in touch", async ({ pag
   }
 });
 
+test("everything about Alisina can be reached from one list, and back again", async ({ page }) => {
+  await page.goto("/about");
+  const view = page.locator("canvas[data-about]");
+  await expect(view).toHaveAttribute("data-about", "ready", { timeout: 25_000 });
+  await view.evaluate((canvas) => canvas.setAttribute("data-same", "yes"));
+  await page.getByRole("link", { name: "I can sit in the meeting" }).click();
+  await expect(page).toHaveURL("/about/meetings");
+  await expect(page.getByText("I closed more than 1,000 sales")).toBeVisible();
+  // It is one place all the way, so the camera can fly.
+  await expect(view).toHaveAttribute("data-same", "yes");
+  await page.getByRole("link", { name: "Back to me" }).click();
+  await expect(page).toHaveURL("/about");
+});
+
+test("without 3D, the pages about Alisina still say everything", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("/about");
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByRole("link", { name: "I build it" }).click();
+  await expect(page.getByText("from first sketch to running")).toBeVisible();
+});
+
 const experience = ["", "/eggsplain", "/substorm", "/face2face", "/substorm/quality-checks", "/face2face/days"];
-const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath", "/mission/report"].concat(
+const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath", "/mission/report", "/credits", "/about", "/about/landing", "/about/languages"].concat(
   experience.map((rest) => `/experience${rest}`),
   [1, 2, 3, 4, 5, 6].flatMap((step) => [`/mission/${step}`, `/mission/${step}/underneath`]),
 );

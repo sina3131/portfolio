@@ -36,7 +36,7 @@ export default async function UnderTheHull({ params }: Props) {
         <h2 className="font-semibold">Back on Earth</h2>
         <p>{underneath.onEarth}</p>
       </section>
-      <section className="flex flex-col items-start gap-1.5 border-l-3 border-ink pl-4">
+      <section className="flex flex-col items-start gap-1.5 border-l border-gold/70 pl-4">
         <h2 className="font-semibold">Where I have done this</h2>
         <p>{proof.text}</p>
         <ActionLink href={proof.href}>{proof.label}</ActionLink>

@@ -41,47 +41,98 @@ const grey = (light: number, alpha = 1) => `rgba(${light}, ${light}, ${light}, $
 
 /** Plates of different sizes: x, y, width and height, as parts of the sheet. */
 const PLATES = [
-  [0, 0, 0.5, 0.25], [0.5, 0, 0.25, 0.25], [0.75, 0, 0.25, 0.5], [0, 0.25, 0.25, 0.5], [0.25, 0.25, 0.5, 0.25], [0.25, 0.5, 0.25, 0.25],
-  [0.5, 0.5, 0.5, 0.25], [0, 0.75, 0.375, 0.25], [0.375, 0.75, 0.25, 0.25], [0.625, 0.75, 0.375, 0.25],
+  [0, 0, 0.5, 0.25], [0.5, 0, 0.25, 0.125], [0.5, 0.125, 0.125, 0.125], [0.625, 0.125, 0.125, 0.125], [0.75, 0, 0.25, 0.5], [0, 0.25, 0.25, 0.5], [0.25, 0.25, 0.25, 0.25], [0.5, 0.25, 0.25, 0.25],
+  [0.25, 0.5, 0.25, 0.125], [0.25, 0.625, 0.25, 0.125], [0.5, 0.5, 0.5, 0.25], [0, 0.75, 0.375, 0.25], [0.375, 0.75, 0.125, 0.25], [0.5, 0.75, 0.125, 0.25], [0.625, 0.75, 0.375, 0.125], [0.625, 0.875, 0.1875, 0.125], [0.8125, 0.875, 0.1875, 0.125],
 ];
+const SHEET = 1024;
 
-/** The colour of the hull: plates with a little different white, dirt that follows the seams, and small service text. */
+/** Small things on a plate: a hatch, an opening with bars, or nothing. Colour, height and shine all need the same ones. */
+function placeDetails() {
+  const luck = createLuck(31);
+  return PLATES.map(([x, y, wide, tall]) => {
+    const kind = luck();
+    const [w, h] = [0.03 + luck() * 0.06, 0.02 + luck() * 0.035];
+    return { kind: kind < 0.34 ? "hatch" : kind < 0.5 ? "vent" : null, x: x + (wide - w) * (0.2 + 0.6 * luck()), y: y + (tall - h) * (0.25 + 0.5 * luck()), w, h };
+  });
+}
+
+/** The colour of the hull: plates with a little different tone, dirt that follows the seams, and small service text. */
 const plateColours = () =>
-  draw(512, (pen, size, luck) => {
-    pen.fillStyle = grey(236);
+  draw(SHEET, (pen, size, luck) => {
+    pen.fillStyle = grey(214);
     pen.fillRect(0, 0, size, size);
     for (const [x, y, wide, tall] of PLATES) {
-      pen.fillStyle = grey(218 + luck() * 37);
+      const tone = 196 + luck() * 50;
+      pen.fillStyle = `rgb(${tone + luck() * 5}, ${tone + 1}, ${tone + luck() * 8 - 2})`;
       pen.fillRect(x * size, y * size, wide * size, tall * size);
-      const dirt = pen.createLinearGradient(0, y * size, 0, (y + tall) * size);
-      dirt.addColorStop(0, "rgba(70, 74, 70, 0.22)");
-      dirt.addColorStop(0.12, "rgba(70, 74, 70, 0)");
-      pen.fillStyle = dirt;
-      pen.fillRect(x * size, y * size, wide * size, tall * size);
-      if (luck() > 0.45) {
-        pen.fillStyle = "rgba(40, 46, 44, 0.75)";
-        pen.font = "500 9px monospace";
-        pen.fillText(["NO STEP", "VENT 3", "PANEL " + Math.floor(luck() * 90), "LIFT HERE", "O2", "GND"][Math.floor(luck() * 6)], x * size + 12, (y + tall) * size - 12);
+      // Dust collects at the seams, and heat has coloured the metal there.
+      for (const [fromX, fromY, toX, toY] of [[0, 0, 0, tall], [0, tall, 0, 0], [0, 0, wide, 0], [wide, 0, 0, 0]]) {
+        const dirt = pen.createLinearGradient((x + fromX) * size, (y + fromY) * size, (x + toX) * size, (y + toY) * size);
+        dirt.addColorStop(0, `rgba(52, 50, 52, ${0.16 + 0.16 * luck()})`);
+        dirt.addColorStop(0.09 + 0.08 * luck(), "rgba(52, 50, 52, 0)");
+        pen.fillStyle = dirt;
+        pen.fillRect(x * size, y * size, wide * size, tall * size);
+      }
+      if (luck() > 0.55) {
+        pen.fillStyle = "rgba(24, 28, 36, 0.8)";
+        pen.font = "600 11px monospace";
+        pen.fillText(["NO STEP", "VENT 3", "PANEL " + Math.floor(luck() * 90), "LIFT HERE", "O2", "GND"][Math.floor(luck() * 6)], x * size + 18, (y + tall) * size - 20);
       }
     }
-    for (let i = 0; i < 160; i++) {
-      pen.fillStyle = grey(120, 0.05 + luck() * 0.07);
-      pen.fillRect(luck() * size, luck() * size, 1 + luck() * 2, luck() * 40);
+    for (const { kind, x, y, w, h } of placeDetails()) {
+      if (!kind) continue;
+      pen.fillStyle = kind === "vent" ? grey(38) : grey(150, 0.7);
+      pen.fillRect(x * size, y * size, w * size, h * size);
+    }
+    // Fine scratches and marks from years in the dust of space.
+    for (let i = 0; i < 900; i++) {
+      pen.fillStyle = grey(luck() > 0.5 ? 90 : 250, 0.03 + luck() * 0.07);
+      pen.fillRect(luck() * size, luck() * size, 1 + luck() * 2, luck() * luck() * 90);
     }
   }, true);
 
 /** The seams between the plates and their rivets, as height. */
 const plateHeights = () =>
-  draw(512, (pen, size) => {
+  draw(SHEET, (pen, size) => {
     pen.fillStyle = grey(200);
     pen.fillRect(0, 0, size, size);
     for (const [x, y, wide, tall] of PLATES) {
-      pen.strokeStyle = grey(40);
-      pen.lineWidth = 3;
+      pen.strokeStyle = grey(20);
+      pen.lineWidth = 5;
       pen.strokeRect(x * size, y * size, wide * size, tall * size);
+      pen.strokeStyle = grey(225);
+      pen.lineWidth = 1.5;
+      pen.strokeRect(x * size + 5, y * size + 5, wide * size - 10, tall * size - 10);
       pen.fillStyle = grey(255);
-      for (let i = 14; i < wide * size - 6; i += 22) for (const edge of [9, tall * size - 9]) dot(pen, x * size + i, y * size + edge, 2);
-      for (let i = 24; i < tall * size - 12; i += 22) for (const edge of [9, wide * size - 9]) dot(pen, x * size + edge, y * size + i, 2);
+      for (let i = 20; i < wide * size - 10; i += 25) for (const edge of [13, tall * size - 13]) dot(pen, x * size + i, y * size + edge, 2.4);
+      for (let i = 34; i < tall * size - 18; i += 25) for (const edge of [13, wide * size - 13]) dot(pen, x * size + edge, y * size + i, 2.4);
+    }
+    for (const { kind, x, y, w, h } of placeDetails()) {
+      if (!kind) continue;
+      pen.strokeStyle = grey(50);
+      pen.lineWidth = 3;
+      pen.strokeRect(x * size, y * size, w * size, h * size);
+      if (kind === "vent") for (let i = 0.15; i < 1; i += 0.2) {
+        pen.fillStyle = grey(245);
+        pen.fillRect(x * size, (y + h * i) * size, w * size, h * size * 0.08);
+      }
+    }
+  });
+
+/** How dull each plate is. Different plates catch the light at different moments, and that makes metal look real. */
+const plateShine = () =>
+  draw(SHEET, (pen, size, luck) => {
+    for (const [x, y, wide, tall] of PLATES) {
+      pen.fillStyle = grey(128 + luck() * 96);
+      pen.fillRect(x * size, y * size, wide * size, tall * size);
+    }
+    for (let i = 0; i < 1400; i++) {
+      const [x, y, far] = [luck() * size, luck() * size, 6 + luck() * 60];
+      const spot = pen.createRadialGradient(x, y, 0, x, y, far);
+      spot.addColorStop(0, grey(luck() > 0.45 ? 255 : 70, 0.1));
+      spot.addColorStop(1, grey(128, 0));
+      pen.fillStyle = spot;
+      pen.fillRect(x - far, y - far, far * 2, far * 2);
     }
   });
 
@@ -175,8 +226,8 @@ export function createSign(wide: number, tall: number, paint: (pen: CanvasRender
   return new MeshStandardMaterial({ map: texture, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
 }
 
-/** Green light that shows a plan or the inside. */
-export const PLAN = "#7fe0a0";
+/** Blue light that shows a plan or the inside. */
+export const PLAN = "#6db8ff";
 
 const plan = {
   vertexShader: /* glsl */ `
@@ -236,44 +287,64 @@ export function createPaints() {
       );
       shader.fragmentShader = `varying float cutSide;\n${shader.fragmentShader}`
         .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (cutSide > 0.0) discard;")
-        .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.rgb += vec3(0.35, 1.0, 0.55) * exp(cutSide * 16.0) * 1.5;");
+        .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.rgb += vec3(0.35, 0.95, 2.2) * exp(cutSide * 22.0) * 2.4;");
     };
     material.customProgramCacheKey = () => "open";
     return material;
   }
 
-  const [plates, heights, foil, cloth, solar] = [plateColours(), plateHeights(), folds(), weave(), cells()].map(keep);
+  const [plates, heights, shine, foil, cloth, solar] = [plateColours(), plateHeights(), plateShine(), folds(), weave(), cells()].map(keep);
   cloth.repeat.set(5, 5);
   const hull = (settings: MeshStandardMaterialParameters) => open(keep(new MeshStandardMaterial(settings)));
-  const plated = { map: plates, bumpMap: heights, bumpScale: 1.2 };
+  const plated = { map: plates, bumpMap: heights, bumpScale: 1.6, roughnessMap: shine };
   const light = (colour: string, strength: number) => keep(new MeshStandardMaterial({ color: "#000", emissive: colour, emissiveIntensity: strength }));
 
   const paints = {
-    white: hull({ ...plated, color: "#e9eeeb", roughness: 0.52, metalness: 0.08 }),
-    grey: hull({ ...plated, color: "#8d9794", roughness: 0.5, metalness: 0.35 }),
-    dark: hull({ ...plated, color: "#2b3335", roughness: 0.55, metalness: 0.4 }),
-    green: hull({ ...plated, color: "#1f7a52", roughness: 0.45, metalness: 0.1 }),
-    steel: hull({ color: "#c3cbcd", roughness: 0.28, metalness: 0.95 }),
-    black: hull({ color: "#0d1112", roughness: 0.6, metalness: 0.2 }),
-    gold: hull({ color: "#e8a93c", roughness: 0.3, metalness: 1, bumpMap: foil, bumpScale: 2.6 }),
-    silver: hull({ color: "#dfe6e8", roughness: 0.3, metalness: 1, bumpMap: foil, bumpScale: 2.2 }),
-    copper: open(keep(new MeshStandardMaterial({ color: "#a8623a", roughness: 0.34, metalness: 1, side: DoubleSide }))),
-    solar: open(keep(new MeshPhysicalMaterial({ map: solar, roughness: 0.24, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.12 }))),
-    glass: open(keep(new MeshPhysicalMaterial({ color: "#071016", roughness: 0.06, metalness: 0.6, clearcoat: 1 }))),
-    yellow: hull({ color: "#d99a1c", roughness: 0.5, metalness: 0.1 }),
+    white: hull({ ...plated, color: "#f7f3ea", roughness: 0.68, metalness: 0.18 }),
+    grey: hull({ ...plated, color: "#6b727d", roughness: 0.62, metalness: 0.6 }),
+    dark: hull({ ...plated, color: "#1d2229", roughness: 0.66, metalness: 0.65 }),
+    stripe: hull({ ...plated, color: "#24406f", roughness: 0.55, metalness: 0.35 }),
+    steel: hull({ color: "#aab1b8", roughness: 0.3, metalness: 1 }),
+    black: hull({ color: "#090b0e", roughness: 0.5, metalness: 0.4 }),
+    gold: hull({ color: "#e0a04a", roughness: 0.27, metalness: 1, bumpMap: foil, bumpScale: 3 }),
+    silver: hull({ color: "#d3d8de", roughness: 0.26, metalness: 1, bumpMap: foil, bumpScale: 2.6 }),
+    copper: open(keep(new MeshStandardMaterial({ color: "#9a5a38", roughness: 0.34, metalness: 1, side: DoubleSide }))),
+    solar: open(keep(new MeshPhysicalMaterial({ map: solar, roughness: 0.2, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08 }))),
+    glass: open(keep(new MeshPhysicalMaterial({ color: "#05080d", roughness: 0.04, metalness: 0.7, clearcoat: 1 }))),
+    yellow: hull({ color: "#c98a1e", roughness: 0.5, metalness: 0.15 }),
+    /** Long thin lamps on the hull. */
+    line: open(light("#9ad2ff", 5)),
     // These are inside, so the cut does not touch them.
-    warm: light("#ffb45e", 1.5),
-    mint: light("#5dffa0", 1.5),
-    red: light("#ff2338", 2),
-    bright: light("#f4fbff", 4),
-    wire: light("#2f9d68", 0.9),
-    room: keep(new MeshStandardMaterial({ color: "#cfd8d2", roughness: 0.8 })),
-    rack: keep(new MeshStandardMaterial({ color: "#1a2322", roughness: 0.5, metalness: 0.5 })),
+    warm: light("#ffab54", 4.2),
+    ice: light("#5cb8ff", 3.2),
+    red: light("#ff2338", 6),
+    bright: light("#eaf4ff", 14),
+    /** What we were looking for. */
+    found: light("#ff9d2e", 2.6),
+    wire: light("#3f86c9", 1.2),
+    room: keep(new MeshStandardMaterial({ color: "#cdd1d8", roughness: 0.8 })),
+    rack: keep(new MeshStandardMaterial({ color: "#1a2029", roughness: 0.5, metalness: 0.5 })),
   };
 
   /** Clothes: every person has a colour of their own. */
   const suit = (colour: string) => keep(new MeshStandardMaterial({ color: colour, roughness: 0.86, bumpMap: cloth, bumpScale: 1.1 }));
   const visor = keep(new MeshPhysicalMaterial({ color: "#f0b145", roughness: 0.07, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2 }));
+
+  /** Clear glass: only its edge and what it mirrors can be seen. */
+  const bubble = keep(new MeshPhysicalMaterial({ color: "#000000", roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12, envMapIntensity: 0.02, specularIntensity: 0.35, depthWrite: false }));
+  bubble.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `#include <opaque_fragment>
+      vec3 bend = normalize(normal);
+      float rimLight = pow(1.0 - abs(dot(normalize(vViewPosition), bend)), 3.0);
+      // The bright side of the sky, as a thin curved strip near the edge of the glass.
+      float strip = smoothstep(0.7, 0.76, length(bend.xy)) * smoothstep(0.88, 0.8, length(bend.xy)) * smoothstep(0.25, 0.8, dot(normalize(bend.xy + 0.0001), normalize(vec2(-0.8, 0.6))));
+      vec3 mirrored = outgoingLight + vec3(0.14, 0.26, 0.5) * rimLight + vec3(1.0, 0.95, 0.88) * strip * 0.3;
+      gl_FragColor = vec4(mirrored, clamp(0.015 + 0.25 * rimLight + 0.22 * strip, 0.0, 0.9));`,
+    );
+  };
+  const lining = keep(new MeshStandardMaterial({ color: "#12161d", roughness: 0.95, bumpMap: cloth, bumpScale: 1.4, side: DoubleSide }));
 
   /** Lines and glass of light: what is only planned, or what the cut has opened. */
   function createPlan() {
@@ -299,7 +370,7 @@ export function createPaints() {
     sheet.width = Math.ceil(pen.measureText(text).width) + 16;
     sheet.height = 56;
     pen.font = font;
-    pen.fillStyle = "#e6fff0";
+    pen.fillStyle = "#eaf4ff";
     pen.textBaseline = "middle";
     pen.fillText(text, 8, 30);
     const picture = keep(new CanvasTexture(sheet));
@@ -309,7 +380,7 @@ export function createPaints() {
     return word;
   }
 
-  return { ...paints, createWord, visor, suit, sign: (...sign: Parameters<typeof createSign>) => open(keep(createSign(...sign))), createPlan, cut, dispose: () => made.forEach((one) => one.dispose()) };
+  return { ...paints, createWord, visor, bubble, lining, suit, sign: (...sign: Parameters<typeof createSign>) => open(keep(createSign(...sign))), createPlan, cut, dispose: () => made.forEach((one) => one.dispose()) };
 }
 
 export type Paints = ReturnType<typeof createPaints>;

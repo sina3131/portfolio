@@ -23,8 +23,8 @@ const TAU = Math.PI * 2;
 
 /** The square frame that carries everything, with a tunnel for the crew inside. */
 export function createBackbone(paints: Paints): Part {
-  const { add, addAround, build } = createWorkbench();
-  const { steel, silver, white, gold, black, yellow, grey, copper } = paints;
+  const { add, addAround, leaveOut, build } = createWorkbench();
+  const { steel, silver, white, gold, black, yellow, grey, copper, dark, stripe, line } = paints;
   const [back, front, half] = [-3.1, 3.35, 0.4];
   const corners = [[half, half], [half, -half], [-half, -half], [-half, half]];
   const bays = 13;
@@ -52,6 +52,19 @@ export function createBackbone(paints: Paints): Part {
     add(paint, box(0.34, 0.26, 0.26, 0.02), { at: [x, y, z] });
     addAround(steel, 1, () => bar([x - 0.1, y * 1.28, z * 1.28], [x + 0.1, y * 1.28, z * 1.28], 0.012));
   }
+  // Armour against small stones. It leaves gaps, so that the frame and its pipes can be seen and repaired.
+  for (const [start, end] of [[-3.0, -2.14], [0.42, 1.04], [2.1, 3.2]]) {
+    const [middle, length] = [(start + end) / 2, end - start];
+    for (const { angle, i } of around(4, Math.PI / 4)) {
+      const turn: Point = [angle, 0, 0];
+      add(white, box(length, 0.05, 0.62, 0.02).translate(middle, 0.7, 0), { turn });
+      add(i % 2 ? stripe : dark, box(0.12, 0.056, 0.63, 0.02).translate(end - 0.12, 0.7, 0), { turn });
+      add(line, box(length - 0.16, 0.014, 0.02).translate(middle, 0.735, 0.27), { turn });
+      for (const x of [start + 0.1, end - 0.1]) add(steel, bar([x, 0.55, 0], [x, 0.69, 0], 0.03, 8), { turn });
+      add(grey, box(0.2, 0.05, 0.16, 0.015).translate(middle - 0.1, 0.735, -0.06), { turn });
+    }
+  }
+  leaveOut(line);
   const plan = paints.createPlan();
   return { ...build(plan), plan, from: [0, 0, 0] };
 }
@@ -59,12 +72,12 @@ export function createBackbone(paints: Paints): Part {
 /** The cabin where the ship is steered, with windows, small engines for turning, and a door in the nose. */
 export function createCabin(paints: Paints): Part {
   const { add, addAround, leaveOut, build } = createWorkbench();
-  const { white, dark, green, steel, glass, black, yellow, warm, red, mint, bright, room, rack, gold, grey } = paints;
+  const { white, dark, stripe, steel, glass, black, yellow, warm, red, ice, bright, room, rack, gold, grey, line } = paints;
   // The hull: a flat back, a round room, and a cone towards the nose.
   add(dark, turned(sharp([[3.3, 0.3], [3.3, 0.86], [3.42, 1.0]])));
   add(gold, turned([[3.42, 1.0], [3.5, 1.03], [3.62, 1.03]]));
   add(white, turned(sharp([[3.62, 1.03], [3.66, 1.08], [4.72, 1.08], [4.8, 1.04]])));
-  add(green, turned(sharp([[4.8, 1.04], [4.86, 1.03], [4.96, 0.985]])));
+  add(stripe, turned(sharp([[4.8, 1.04], [4.86, 1.03], [4.96, 0.985]])));
   add(white, turned([[4.96, 0.985], [5.5, 0.72], [5.72, 0.56]]));
   add(dark, turned(sharp([[5.72, 0.56], [5.76, 0.5], [5.84, 0.5]])));
   // The door where other ships can dock: a ring with guides and hooks.
@@ -78,6 +91,11 @@ export function createCabin(paints: Paints): Part {
     const [y, z] = [Math.cos(angle), Math.sin(angle)];
     add(yellow, pipe([[4.05, 1.08 * y, 1.08 * z], [4.07, 1.15 * y, 1.15 * z], [4.33, 1.15 * y, 1.15 * z], [4.35, 1.08 * y, 1.08 * z]], 0.012, 20, 6));
   }
+
+  // A thin line of light around the collar, and lamps that shine ahead.
+  add(line, turned(sharp([[3.635, 1.032], [3.635, 1.05], [3.655, 1.05], [3.655, 1.032]])));
+  addAround(bright, 4, () => ball(0.035, 12), { at: [5.62, 0.68, 0], start: 0.4 });
+  addAround(dark, 4, () => box(0.12, 0.05, 0.12, 0.015), { at: [5.6, 0.64, 0], start: 0.4 });
 
   // Round windows in the room, and five big ones in the cone. The light inside is warm.
   for (const { angle, i } of around(12)) {
@@ -109,7 +127,7 @@ export function createCabin(paints: Paints): Part {
   }
   // Lights like on a boat and an aeroplane: red on the left, green on the right, white on top.
   add(red, ball(0.035, 12), { at: [4.7, 0, -1.1] });
-  add(mint, ball(0.035, 12), { at: [4.7, 0, 1.1] });
+  add(ice, ball(0.035, 12), { at: [4.7, 0, 1.1] });
   add(bright, ball(0.03, 12), { at: [3.75, 1.1, 0] });
 
   // Inside: a floor, seats, screens and a green plant.
@@ -118,7 +136,7 @@ export function createCabin(paints: Paints): Part {
   for (const z of [-0.4, 0, 0.4]) {
     add(rack, box(0.24, 0.05, 0.24, 0.02).translate(4.75, -0.25, z));
     add(rack, box(0.05, 0.4, 0.24, 0.02).rotateZ(0.2).translate(4.62, -0.06, z));
-    add(mint, box(0.01, 0.13, 0.26).rotateZ(-0.5).translate(5.16, -0.03, z));
+    add(ice, box(0.01, 0.13, 0.26).rotateZ(-0.5).translate(5.16, -0.03, z));
   }
   add(rack, box(0.12, 0.3, 1.2, 0.03).rotateZ(-0.5).translate(5.2, -0.16, 0));
 
@@ -131,7 +149,7 @@ export function createCabin(paints: Paints): Part {
     pen.letterSpacing = "26px";
     pen.fillText("SMALL STEP", wide / 2 + 13, tall / 2 + 4);
   });
-  leaveOut(warm, red, mint, bright, room, rack);
+  leaveOut(warm, red, ice, bright, room, rack, line);
   const plan = paints.createPlan();
   const built = build(plan);
   for (const side of [1, -1]) {
@@ -163,14 +181,14 @@ const RING_TURN = 26;
  */
 export function createRing(paints: Paints): Part {
   const { add, addAround, leaveOut, build } = createWorkbench();
-  const { white, dark, green, steel, glass, warm, room, silver, yellow, mint, grey } = paints;
+  const { white, dark, stripe, steel, glass, warm, room, silver, yellow, ice, grey, line } = paints;
   const [inner, outer, half] = [2.02, 2.72, 0.42];
   add(white, turned(sharp([[-half + 0.1, inner], [-half, inner + 0.1], [-half, outer - 0.12], [-half + 0.12, outer], [half - 0.12, outer], [half, outer - 0.12], [half, inner + 0.1], [half - 0.1, inner], [-half + 0.1, inner]]), "x", 96));
   // Twelve rooms, with a thick frame between them.
   for (const { angle, i } of around(12)) {
     const turn: Point = [angle, 0, 0];
     add(dark, box(0.94, 0.8, 0.14, 0.04).translate(0, 2.37, 0), { turn });
-    add(i % 4 === 0 ? green : grey, box(0.62, 0.05, 0.62, 0.02).rotateX(0).translate(0, 2.7, 0), { turn: [angle + TAU / 24, 0, 0] });
+    add(i % 4 === 0 ? stripe : grey, box(0.62, 0.05, 0.62, 0.02).rotateX(0).translate(0, 2.7, 0), { turn: [angle + TAU / 24, 0, 0] });
     for (const shift of [-0.13, 0, 0.13]) {
       const isLit = (i * 5 + Math.round(shift * 30)) % 3 !== 0;
       for (const side of [1, -1]) {
@@ -181,6 +199,8 @@ export function createRing(paints: Paints): Part {
       }
     }
   }
+  // Two lines of light follow the edge of the ring.
+  for (const side of [1, -1]) add(line, turned(sharp([[side * 0.37 - 0.008, 2.665], [side * 0.37 - 0.008, 2.68], [side * 0.37 + 0.008, 2.68], [side * 0.37 + 0.008, 2.665]]), "x", 96));
   // Four spokes with a lift inside, and the wires that hold the ring together.
   for (const { angle } of around(4)) {
     const turn: Point = [angle, 0, 0];
@@ -191,7 +211,7 @@ export function createRing(paints: Paints): Part {
   }
   // The hub turns around the backbone.
   add(white, turned(sharp([[-0.42, 0.64], [-0.42, 0.8], [-0.34, 0.88], [0.34, 0.88], [0.42, 0.8], [0.42, 0.64], [-0.42, 0.64]]), "x", 48));
-  add(green, turned(sharp([[-0.05, 0.87], [-0.05, 0.9], [0.05, 0.9], [0.05, 0.87]]), "x", 48));
+  add(stripe, turned(sharp([[-0.05, 0.87], [-0.05, 0.9], [0.05, 0.9], [0.05, 0.87]]), "x", 48));
   addAround(steel, 24, () => box(0.05, 0.03, 0.05), { at: [0.38, 0.84, 0] });
 
   // Life inside: a floor, beds, green plants and people.
@@ -203,9 +223,9 @@ export function createRing(paints: Paints): Part {
       add(room, bar([0, 2.62, 0], [0, 2.5, 0], 0.03, 8, 0.045), { turn });
       add(yellow, bar([0, 2.5, 0], [0, 2.36, 0], 0.045, 8, 0.05), { turn });
       add(room, ball(0.04, 10).translate(0, 2.3, 0), { turn });
-    } else add(i % 3 === 1 ? room : mint, box(0.3, i % 3 === 1 ? 0.1 : 0.03, 0.2, 0.01).translate(0.1, i % 3 === 1 ? 2.57 : 2.1, 0), { turn });
+    } else add(i % 3 === 1 ? room : ice, box(0.3, i % 3 === 1 ? 0.1 : 0.03, 0.2, 0.01).translate(0.1, i % 3 === 1 ? 2.57 : 2.1, 0), { turn });
   }
-  leaveOut(warm, room, mint);
+  leaveOut(warm, room, ice, line);
   const plan = paints.createPlan();
   const built = build(plan);
   return {
@@ -222,7 +242,7 @@ export const RING_AT = 1.55;
 /** The computer on board: eight cooled doors on the outside, and the brain itself inside. */
 export function createBrain(paints: Paints): Part {
   const { add, leaveOut, build } = createWorkbench();
-  const { white, dark, steel, black, mint, gold, rack, copper, silver } = paints;
+  const { white, dark, steel, black, ice, gold, rack, copper, silver } = paints;
   const [half, radius] = [0.62, 0.9];
   add(white, turned(sharp([[-half, 0.6], [-half, radius - 0.08], [-half + 0.1, radius + 0.04], [-half + 0.2, radius + 0.04]]), "x", 8));
   add(white, turned(sharp([[half - 0.2, radius + 0.04], [half - 0.1, radius + 0.04], [half, radius - 0.08], [half, 0.6]]), "x", 8));
@@ -231,8 +251,8 @@ export function createBrain(paints: Paints): Part {
   for (const { angle, i } of around(8, Math.PI / 8)) {
     const turn: Point = [angle, 0, 0];
     add(i % 2 ? black : gold, box(0.72, 0.05, 0.5, 0.015).translate(0, flat + 0.01, 0), { turn });
-    // Thin openings where the cooling air comes out, with green light from the inside.
-    for (let j = -3; j <= 3; j++) add(mint, box(0.018, 0.012, 0.34).translate(j * 0.085, flat + 0.04, 0), { turn });
+    // Thin openings where the cooling air comes out, with blue light from the inside.
+    for (let j = -3; j <= 3; j++) add(ice, box(0.018, 0.012, 0.34).translate(j * 0.085, flat + 0.04, 0), { turn });
     add(steel, bar([-half + 0.12, radius + 0.03, 0.36], [half - 0.12, radius + 0.03, 0.36], 0.014, 6), { turn });
   }
   add(silver, turned(sharp([[-half - 0.12, 0.6], [-half - 0.12, 0.7], [-half, 0.7]]), "x", 32));
@@ -242,10 +262,10 @@ export function createBrain(paints: Paints): Part {
   for (const { angle, i } of around(8, 0)) {
     const turn: Point = [angle, 0, 0];
     add(rack, box(0.9, 0.12, 0.34, 0.01).translate(0, 0.66, 0), { turn });
-    for (let j = 0; j < 9; j++) if ((i * 7 + j * 3) % 4) add(mint, box(0.05, 0.01, 0.02).translate(-0.4 + j * 0.1, 0.595, (j % 3) * 0.08 - 0.08), { turn });
+    for (let j = 0; j < 9; j++) if ((i * 7 + j * 3) % 4) add(ice, box(0.05, 0.01, 0.02).translate(-0.4 + j * 0.1, 0.595, (j % 3) * 0.08 - 0.08), { turn });
     add(copper, bar([-0.55, 0.76, 0.2], [0.55, 0.76, 0.2], 0.012, 6), { turn });
   }
-  leaveOut(mint, rack);
+  leaveOut(ice, rack);
   const plan = paints.createPlan();
   return { ...build(plan), plan, from: [-6, 0, 0] };
 }
@@ -351,7 +371,7 @@ export function createPower(paints: Paints): Part {
       for (const chain of hinges) chain.forEach((hinge, i) => (hinge.rotation.x = i === 0 ? fold : i % 2 ? -2 * fold : 2 * fold));
       for (const plate of plates) plate.scale.z = 0.05 + 0.95 * open;
       // They follow the sun slowly.
-      wings.forEach((wing, i) => (ghostWings[i].rotation.y = wing.rotation.y = (i ? Math.PI - 0.55 : 0.55) + (i ? -0.1 : 0.1) * Math.sin(time * 0.11)));
+      wings.forEach((wing, i) => (ghostWings[i].rotation.y = wing.rotation.y = (i ? Math.PI + 0.38 : -0.38) + (i ? -0.1 : 0.1) * Math.sin(time * 0.11)));
     },
   };
 }
@@ -418,7 +438,7 @@ export const FLAME_AT = -6.72;
 /** Four tanks, and three engines with the bell shape that lets hot gas push as hard as it can. */
 export function createEngines(paints: Paints): Part {
   const { add, addAround, leaveOut, build } = createWorkbench();
-  const { white, gold, steel, copper, dark, silver, black, green, red, grey } = paints;
+  const { white, gold, steel, copper, dark, silver, black, stripe, red, grey, line } = paints;
   // The frame goes on between the tanks.
   for (const [y, z] of [[0.4, 0.4], [0.4, -0.4], [-0.4, -0.4], [-0.4, 0.4]]) add(steel, bar([-3.1, y, z], [-5.1, y, z], 0.032, 10));
   add(silver, turned([[-5.1, 0.2], [-3.1, 0.2]], "x", 20));
@@ -430,13 +450,18 @@ export function createEngines(paints: Paints): Part {
     add(isCold ? gold : white, turned([[-4.55, 0.6], [-3.55, 0.6]]), { at });
     add(isCold ? silver : white, turned(dome(-3.55, 1).toReversed().concat([[-3.55, 0.6]]).toReversed()), { at });
     add(isCold ? silver : white, turned(dome(-4.55, -1).toReversed()), { at });
-    for (const x of [-4.5, -4.05, -3.6]) add(isCold ? steel : green, turned(sharp([[x - 0.03, 0.6], [x - 0.03, 0.625], [x + 0.03, 0.625], [x + 0.03, 0.6]])), { at });
+    for (const x of [-4.5, -4.05, -3.6]) add(isCold ? steel : stripe, turned(sharp([[x - 0.03, 0.6], [x - 0.03, 0.625], [x + 0.03, 0.625], [x + 0.03, 0.6]])), { at });
     add(copper, pipe([[-4.9, y * 1.02, z * 1.02], [-5.05, y * 0.98, z * 0.98], [-5.15, y * 0.7, z * 0.7], [-5.3, y * 0.5, z * 0.5]], 0.045, 24, 10));
     add(steel, bar([-3.35, y * 0.5, z * 0.5], [-3.35, y * 0.7, z * 0.7], 0.04));
   }
   // The plate that takes the push of the engines.
   add(dark, turned(sharp([[-5.08, 0.2], [-5.08, 1.15], [-5.14, 1.25], [-5.26, 1.25], [-5.3, 1.18], [-5.3, 0.2]]), "x", 48));
   addAround(steel, 20, () => box(0.05, 0.04, 0.09, 0.008), { at: [-5.2, 1.26, 0] });
+  // A skirt that keeps the heat of the engines away from the tanks.
+  add(white, turned(sharp([[-5.22, 1.27], [-5.3, 1.31], [-5.72, 1.46], [-5.78, 1.45], [-5.78, 1.41], [-5.34, 1.24]]).toReversed(), "x", 64));
+  add(stripe, turned(sharp([[-5.5, 1.388], [-5.62, 1.431]]).toReversed(), "x", 64).scale(1, 1.004, 1.004));
+  add(line, turned(sharp([[-5.785, 1.425], [-5.785, 1.44], [-5.8, 1.44], [-5.8, 1.425]]).toReversed(), "x", 64));
+  addAround(dark, 8, () => box(0.3, 0.05, 0.1, 0.02), { at: [-5.5, 1.41, 0], turn: [0, 0, -0.34], start: 0.2 });
   addAround(grey, 6, () => box(0.05, 0.9, 0.05), { at: [-5.33, 0.72, 0] });
 
   for (const [y, z] of ENGINES) {
@@ -459,7 +484,7 @@ export function createEngines(paints: Paints): Part {
     for (const lean of [-0.5, 0.5]) add(black, bar([-5.32, y * 1.0 + lean * 0.45, z + lean * 0.3], [-5.95, y + lean * 0.24, z + lean * 0.16], 0.022));
   }
   add(red, ball(0.035, 12), { at: [-5.2, 1.3, 0] });
-  leaveOut(red);
+  leaveOut(red, line);
   const plan = paints.createPlan();
   return { ...build(plan), plan, from: [-7, 0, 0] };
 }

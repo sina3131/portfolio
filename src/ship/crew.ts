@@ -7,7 +7,7 @@ import type { CrewName, Doing, Place, View } from "./views";
 
 const PEOPLE: Record<CrewName, Person> = {
   mira: { name: "Mira", suit: "#d2571a", stripes: "#e9efec" },
-  vega: { name: "Vega", suit: "#e9efec", stripes: "#1f7a52" },
+  vega: { name: "Vega", suit: "#e9efec", stripes: "#2b4a7d" },
   leila: { name: "Leila", suit: "#e9efec", stripes: "#2f6fc4" },
   alisina: { name: "Alisina", suit: "#e9efec", stripes: "#1d2b2a" },
 };

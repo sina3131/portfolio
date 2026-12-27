@@ -1,14 +1,16 @@
-import { ACESFilmicToneMapping, BackSide, Color, DirectionalLight, FrontSide, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Sphere, SphereGeometry, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, DirectionalLight, type Group, type Mesh, PCFShadowMap, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer } from "three";
 import type { PlaceName } from "@/content/stage";
 import { createFollower, nearestTurn } from "@/space/motion";
 import { createPace } from "@/space/pace";
-import { createGalaxy } from "@/space/sky";
-import { createClouds, createStarPainter, createStars, FAR } from "@/space/stars";
+import { createFilm } from "@/universe/film";
+import { createGlobe, type Globe } from "@/universe/globe";
+import { createMirror } from "@/universe/mirror";
+import { hasNoGraphicsCard } from "@/universe/power";
+import { createSky, nebula } from "@/universe/sky";
 import { createCrew } from "./crew";
 import { createSpecks } from "./effects";
 import { listen, type News } from "./news";
 import { createPaints } from "./paint";
-import { createEarth, createMars } from "./planets";
 import { createRobot } from "./robot";
 import { createShip } from "./ship";
 import { createTraffic } from "./traffic";
@@ -20,7 +22,8 @@ const LONGEST_FRAME = 0.1;
 /** The planets hang in a world of their own, this far away. */
 const FAR_AWAY = 400;
 const OPENING = 35;
-const SUN = new Vector3(9, 8, 7).normalize();
+/** The light comes from the side, so that every shape has a bright and a dark half. */
+const SUN = new Vector3(-0.74, 0.55, 0.4).normalize();
 /** The longitude of Sweden, and the side of Mars with the big canyon. */
 const LONGITUDE = { earth: 18, mars: -68 };
 /** Where the middle of the picture is on a wide screen: beside the text. */
@@ -44,52 +47,21 @@ function finish<Thing>(steps: Generator<unknown, Thing>) {
   return step.value;
 }
 
-/** What shiny metal mirrors: the dark, the sun, and the light from the planet below. */
-function createMirror(renderer: WebGLRenderer, planet: Color, isWeak: boolean) {
-  const room = new Scene();
-  const add = (radius: number, colour: Color, at: Vector3, isInside = false) => {
-    const ball = new Mesh(new SphereGeometry(radius, 32, 16), new MeshBasicMaterial({ color: colour, side: isInside ? BackSide : FrontSide }));
-    ball.position.copy(at);
-    room.add(ball);
-  };
-  add(20, new Color("#0c1614"), new Vector3(), true);
-  add(4, new Color(30, 28, 24), SUN.clone().multiplyScalar(17));
-  add(14, planet, new Vector3(0, -22, 0));
-  const maker = new PMREMGenerator(renderer);
-  const { texture } = maker.fromScene(room, isWeak ? 0 : 0.02, 0.1, 100, { size: isWeak ? 64 : 256 });
-  maker.dispose();
-  room.traverse((thing) => {
-    if (!(thing instanceof Mesh)) return;
-    thing.geometry.dispose();
-    thing.material.dispose();
-  });
-  return texture;
-}
-
-/** Some computers have no graphics card for the browser, and calculate every pixel the slow way. */
-function hasNoGraphicsCard() {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  const info = gl?.getExtension("WEBGL_debug_renderer_info");
-  const name = String(info && gl!.getParameter(info.UNMASKED_RENDERER_WEBGL));
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return /swiftshader|llvmpipe|softpipe|basic render/i.test(name);
-}
 /** For how many seconds the picture may be this slow before it stands still. */
 const PATIENCE = 4;
 const TOO_SLOW = 0.17;
 
-type Settings = { pathname: string; land: string };
+type Settings = { pathname: string };
 
 /** The 3D world behind the mission, the robot and the questions. */
 export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   const isWeak = hasNoGraphicsCard();
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.toneMapping = ACESFilmicToneMapping;
+  const renderer = new WebGLRenderer({ canvas, powerPreference: "high-performance" });
+  const film = createFilm(renderer, { glowing: 0.075, corners: 0.28 });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.autoClear = false;
-  renderer.setClearColor(new Color("#07140e"));
   const pace = createPace(renderer);
   /** Nobody enjoys a film with three pictures in a second. Then a still picture is better. */
   let isTooSlow = isWeak;
@@ -101,49 +73,52 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   const camera = new PerspectiveCamera(OPENING, 1, 0.1, 300);
   const farCamera = new PerspectiveCamera(OPENING, 1, 1, 1000);
 
-  const { uniforms: starLight, toPoints } = createStarPainter();
-  const clouds = createClouds(renderer, starLight.strength, isWeak);
-  starWorld.add(clouds.dome, toPoints(createStars(), -8));
-  // The galaxies have their own light, because a small picture packs their stars together.
-  const { uniforms: galaxyLight, toPoints: toGalaxy } = createStarPainter();
-  const galaxies = [
-    { size: 5.4, arms: 2, tint: "#a9cbff", at: [-0.85, 0.42, -0.5], lean: [1.0, 0, 0.5] },
-    { size: 3.4, arms: 4, tint: "#ffc7a8", at: [0.7, 0.16, -0.75], lean: [0.6, 0, -0.7] },
-  ].map(({ size, arms, tint, at, lean }) => {
-    const galaxy = toGalaxy(createGalaxy(size, arms, tint), -7);
-    const stand = new Group();
-    stand.position.set(at[0], at[1], at[2]).normalize().multiplyScalar(FAR);
-    stand.rotation.set(lean[0], lean[1], lean[2]);
-    stand.add(galaxy);
-    starWorld.add(stand);
-    return galaxy;
+  const sky = createSky(renderer, {
+    turn: [0.35, -0.75, 0.9],
+    nebulas: [nebula("oxygen", [-0.62, 0.32, -0.75], 0.5, 3, 0.75), nebula("gold", [0.6, 0.3, 0.75], 0.5, 11, 0.6), nebula("dust", [0.75, 0.2, -0.6], 0.5, 7, 0.7)],
+    milkyWay: 0.9,
+    isWeak,
+    onChange: () => {
+      isStale = true;
+      requestDraw();
+    },
   });
+  starWorld.add(sky.root);
 
   const isPhone = window.innerWidth < 768;
-  const sun = new DirectionalLight("#fff3e0", 3.1);
+  const sun = new DirectionalLight("#ffeed9", 6.2);
   sun.position.copy(SUN).multiplyScalar(16);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(isPhone || isWeak ? 1024 : 2048);
   sun.shadow.bias = -0.0005;
   world.add(sun, sun.target);
+  // Weak blue light from behind draws the edge of whatever is dark. In films, this is the rim light.
+  const rim = new DirectionalLight("#7fb0ff", 0.9);
+  rim.position.set(0.8, -0.1, -0.9);
+  world.add(rim);
 
-  const mapWidth = isPhone || isWeak ? 1024 : 2048;
   const mirrors = {
-    earth: once(() => createMirror(renderer, new Color(0.25, 0.6, 1.1), isWeak)),
-    mars: once(() => createMirror(renderer, new Color(1.0, 0.45, 0.2), isWeak)),
+    earth: once(() => createMirror(renderer, SUN, new Color(0.16, 0.4, 0.95), isWeak)),
+    mars: once(() => createMirror(renderer, SUN, new Color(0.9, 0.36, 0.16), isWeak)),
   };
-  const earth = once(() => {
-    const made = createEarth(renderer, settings.land, mapWidth, () => requestDraw());
-    made.sun.copy(SUN);
-    planetWorld.add(made.root);
-    return made;
-  });
-  const mars = once(() => {
-    const made = createMars(renderer, mapWidth);
-    made.sun.copy(SUN);
-    planetWorld.add(made.root);
-    return made;
-  });
+  const sunWay = { value: SUN };
+  const makePlanet = (name: "earth" | "mars", lean: number) =>
+    once(() => {
+      const made: Globe = createGlobe(name, sunWay, {
+        isSmall: isPhone || isWeak,
+        sides: 192,
+        onReady: () => {
+          isStale = true;
+          requestDraw();
+        },
+      });
+      made.root.rotation.z = lean;
+      planetWorld.add(made.root);
+      return made;
+    });
+  // The axis of the Earth leans 23.4 degrees, and the one of Mars 25.2.
+  const earth = makePlanet("earth", -0.41);
+  const mars = makePlanet("mars", -0.44);
   const planets = { earth, mars };
 
   // The hull can turn into glass. The dock, the rockets and the crew can't, so they have paints of their own.
@@ -197,6 +172,8 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   let isStopped = false;
   /** Something has changed since the last picture. */
   let isStale = true;
+  /** Nothing is drawn before everything has found its place. */
+  let isSetUp = false;
   const pointer = new Vector2(0, 0);
   const planetWay = new Vector3(0, 0, -1);
   let pressed: { x: number; y: number; turn: number; tilt: number; hasMoved: boolean } | null = null;
@@ -205,7 +182,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   const hasShip = () => view.step > 0;
   const isWide = () => width >= 1024;
   const requestDraw = () => {
-    if (!isStopped && isVisible && !frame) frame = requestAnimationFrame(draw);
+    if (isSetUp && !isStopped && isVisible && !frame) frame = requestAnimationFrame(draw);
   };
 
   function aim(isQuick: boolean) {
@@ -278,7 +255,6 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     for (const which of ["earth", "mars"] as const) {
       const planet = planets[which].peek();
       if (!planet) continue;
-      planet.paint();
       planet.root.visible = planet.isReady() && planet.root.userData.isWanted;
       if (!planet.root.visible) continue;
       // When the ship leaves, the Earth gets smaller behind it.
@@ -286,19 +262,8 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
       planet.root.position.copy(planetWay).multiplyScalar(FAR_AWAY);
       planet.root.scale.setScalar(FAR_AWAY * Math.sin((wide * Math.PI) / 360));
       const seenFrom = (Math.atan2(-planetWay.x, -planetWay.z) * 180) / Math.PI;
-      planet.turnTo(LONGITUDE[which] - seenFrom);
+      planet.update(time, ((seenFrom - LONGITUDE[which]) * Math.PI) / 180);
     }
-    earth.peek()?.update(time);
-  }
-
-  let preparing = 0;
-  /** Mars takes a while to paint. It starts one step early and leaves long breaks, so that the arrival is quick. */
-  function prepareMars() {
-    preparing = 0;
-    if (isStopped || view.step !== LAST_STEP - 1 || mars().isReady()) return;
-    mars().paint();
-    mars().root.visible = false;
-    preparing = window.setTimeout(prepareMars, 200);
   }
 
   /** The light needs sharp shadows where we look, so they cover only that. */
@@ -318,14 +283,9 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     frame = 0;
     const calm = isCalm();
     const hanging = planets[view.planet.which]();
-    if (calm && !hanging.isReady()) {
-      // A still picture has time. The planet is painted first, and everything else is drawn after that.
-      hanging.paint();
-      // The map of the land asks for the next picture itself, when it arrives.
-      if (view.planet.which === "mars" || earth().isLoaded()) requestDraw();
-      isStale = true;
-      return;
-    }
+    if (calm) sky.finish();
+    // A still picture has time, and it is drawn when everything is there.
+    if (calm && !hanging.isReady()) return;
     // Nothing moves in a still picture, so the same one is never drawn twice.
     if (calm && !isStale) return;
     isStale = false;
@@ -401,22 +361,20 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     placePlanets();
     placeShadow();
 
-    starLight.time.value = time;
-    starLight.ratio.value = renderer.getPixelRatio();
-    galaxyLight.time.value = time;
-    galaxyLight.ratio.value = renderer.getPixelRatio() * Math.min(1, height / 900);
-    galaxyLight.strength.value = Math.min(0.75, Math.max(0.16, (height * renderer.getPixelRatio()) / 1700));
-    galaxies.forEach((galaxy, i) => (galaxy.rotation.y = time * (i % 2 ? -0.02 : 0.025)));
+    sky.update(time, renderer.getPixelRatio());
     renderer.shadowMap.needsUpdate = pictures++ % 3 === 0 || calm;
+    film.start();
     renderer.clear();
     renderer.render(starWorld, farCamera);
     renderer.render(planetWorld, farCamera);
     renderer.clearDepth();
     renderer.render(world, camera);
+    film.show(time);
 
-    const isPainted = hanging.isReady();
+    const isPainted = hanging.isReady() && (!calm || sky.isReady());
     canvas.dataset.painted = String(isPainted);
-    if (isPainted && view.step === LAST_STEP - 1 && !preparing && !mars.peek()?.isReady()) preparing = window.setTimeout(prepareMars, 200);
+    // Mars is needed soon, so its map can come already.
+    if (isPainted && view.step === LAST_STEP - 1) mars();
     if (!calm) requestDraw();
   }
 
@@ -533,6 +491,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onCancel);
+  isSetUp = isStale = true;
   requestDraw();
 
   return {
@@ -555,7 +514,6 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
     stop() {
       isStopped = true;
       cancelAnimationFrame(frame);
-      clearTimeout(preparing);
       stopListening();
       resizing.disconnect();
       watching.disconnect();
@@ -571,7 +529,7 @@ export async function showShip(canvas: HTMLCanvasElement, settings: Settings) {
           for (const one of [material].flat()) one?.dispose();
         });
       }
-      for (const one of [paints, otherPaints, crew, clouds]) one.dispose();
+      for (const one of [paints, otherPaints, crew, sky, film]) one.dispose();
       earth.peek()?.dispose();
       mars.peek()?.dispose();
       for (const mirror of Object.values(mirrors)) mirror.peek()?.dispose();

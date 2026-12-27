@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import land from "@/ship/land.webp";
 import type { ShipWorld } from "@/ship/show-ship";
 
 /**
@@ -21,7 +20,7 @@ export function ShipView() {
     // The 3D code is big, so it comes after the page itself.
     import("@/ship/show-ship")
       .then(({ showShip }) => {
-        if (!isGone) return showShip(canvasRef.current!, { pathname: getPathname(), land: land.src });
+        if (!isGone) return showShip(canvasRef.current!, { pathname: getPathname() });
       })
       .then((made) => {
         if (isGone || !made) return made?.stop();
