@@ -1,4 +1,5 @@
-import type { FormName } from "@/space/forms";
+import type { BodyName } from "@/space/bodies";
+import type { ObjectName } from "@/space/objects";
 
 export type Project = {
   /** Its part of the address. */
@@ -13,8 +14,8 @@ export type Project = {
   /** What Alisina did, or worked on in the team. */
   did: string[];
   tools: string[];
-  /** The shape that stands for it in the 3D space, and what the shape shows. */
-  form: FormName;
+  /** The thing that stands for it in the 3D space, and what it shows. */
+  form: ObjectName;
   shows: string;
 };
 
@@ -24,7 +25,9 @@ export type Company = {
   when: string;
   role: string;
   about: string;
-  form: FormName;
+  /** The object in the sky that stands for it, and why. */
+  body: BodyName;
+  shows: string;
   projects: Project[];
   /** Tools that belong to the job, but not to one project. */
   moreTools: string[];
@@ -42,7 +45,8 @@ export const companies: Company[] = [
     role: "Forward Deployed Engineer",
     about:
       "A Swedish company that builds private AI infrastructure, so that organisations can run AI models and agents on their own machines.",
-    form: "egg",
+    body: "egg",
+    shows: "The Egg Nebula: a star that keeps its light inside a shell. Like AI that never leaves the building.",
     projects: [
       {
         id: "ad-platform",
@@ -85,7 +89,8 @@ export const companies: Company[] = [
     role: "AI Engineer and Backend Engineer",
     about:
       "A Swedish deep-tech company that turns AI and computer vision into products for industry and business-critical work.",
-    form: "storm",
+    body: "storm",
+    shows: "A planet in a substorm: the moment when the northern lights flare up.",
     projects: [
       {
         id: "quality-checks",
@@ -193,7 +198,8 @@ export const companies: Company[] = [
     role: "Sales Team Leader",
     about:
       "Face2face Design & Communication. Field sales across Sweden and Norway, with a new target every day. This is where I learned to listen first.",
-    form: "faces",
+    body: "faces",
+    shows: "Two stars so close that they always show each other the same face, with gas flowing both ways.",
     projects: [
       {
         id: "sales",
@@ -207,7 +213,7 @@ export const companies: Company[] = [
         ],
         tools: ["Sales", "Communication", "Negotiation"],
         form: "sales",
-        shows: "Exactly 1,000 marks. One for each of the first 1,000 sales.",
+        shows: "Exactly 1,000 pieces. One for each of the first 1,000 sales.",
       },
       {
         id: "days",
@@ -241,7 +247,7 @@ export const experience = {
   title: "Experience",
   description: "Where Alisina Faramarzi has worked, as a space you can move through: companies, projects and tools.",
   opening: "Where I have worked",
-  text: "Every shape is a company. Choose one and fly in.",
+  text: "Every world is a company. Choose one and fly in.",
   hintCompany: "Drag to look around. Choose a project to get closer.",
   chooseCompany: "Companies",
   chooseProject: "Projects",
@@ -252,7 +258,7 @@ export const experience = {
   toolsTitleTeam: "What we built it with",
   toolsTitlePeople: "What it took",
   allToolsTitle: "Everything I used here",
-  showsTitle: "The shape shows:",
+  showsTitle: "What you see:",
   toFrontPage: "Front page",
   toShort: "Short version",
   toCompanies: "All companies",

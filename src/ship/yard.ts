@@ -9,7 +9,7 @@ const HALF = { x: 7.2, y: 4.7, z: 3.9 };
 export function createYard(paints: Paints) {
   const root = new Group();
   const { add, build } = createWorkbench();
-  const { grey, dark, yellow, steel, white, bright, warm, red, green, gold } = paints;
+  const { grey, dark, yellow, steel, white, bright, warm, red, stripe, gold } = paints;
 
   /** A beam made of four tubes and diagonals. */
   function beam(from: Point, to: Point, size = 0.17) {
@@ -46,12 +46,12 @@ export function createYard(paints: Paints) {
   // The control room, with windows towards the ship.
   const room = { x: -4.4, y: 2.6, z: -HALF.z - 0.2 };
   add(grey, box(2.2, 1.0, 1.1, 0.14), { at: [room.x, room.y, room.z] });
-  add(green, box(2.22, 0.1, 1.12, 0.02), { at: [room.x, room.y - 0.32, room.z] });
+  add(stripe, box(2.22, 0.1, 1.12, 0.02), { at: [room.x, room.y - 0.32, room.z] });
   for (let i = 0; i < 6; i++) add(warm, box(0.26, 0.3, 0.03, 0.01), { at: [room.x - 0.82 + i * 0.33, room.y + 0.14, room.z + 0.56] });
   beam([room.x, room.y + 0.5, room.z], [room.x, HALF.y, room.z], 0.13);
   beam([room.x, room.y - 0.5, room.z], [room.x, -HALF.y, room.z], 0.13);
   // Containers with parts that wait.
-  for (const [x, y, paint] of [[-5.4, -HALF.y + 0.55, gold], [-4.5, -HALF.y + 0.55, green], [3.4, HALF.y - 0.5, white], [4.2, HALF.y - 0.5, yellow]] as const) {
+  for (const [x, y, paint] of [[-5.4, -HALF.y + 0.55, gold], [-4.5, -HALF.y + 0.55, stripe], [3.4, HALF.y - 0.5, white], [4.2, HALF.y - 0.5, yellow]] as const) {
     add(paint, box(0.8, 0.62, 0.7, 0.05), { at: [x, y, -HALF.z] });
     for (const side of [-0.28, 0.28]) add(dark, box(0.05, 0.66, 0.74, 0.01), { at: [x + side, y, -HALF.z] });
   }
@@ -113,7 +113,7 @@ export function createYard(paints: Paints) {
   });
   make(arm.upper, ({ add: put }) => {
     put(white, tube(2.9));
-    put(green, turned([[1.4, 0.107], [1.6, 0.107]], "y", 24));
+    put(stripe, turned([[1.4, 0.107], [1.6, 0.107]], "y", 24));
     put(yellow, joint(), { at: [0, 2.9, 0] });
   });
   make(arm.lower, ({ add: put }) => {

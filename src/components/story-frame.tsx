@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { AboutView } from "./about-view";
 import { ShipView } from "./ship-view";
 
 /**
@@ -15,6 +16,7 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
   const isDoor = pathname === "/" || pathname === "/underneath";
   /** The short version has its own too, and uses the whole screen. */
   const isShort = pathname === "/short";
+  const isAbout = pathname.startsWith("/about");
 
   // After a move, the keyboard and the screen reader continue from the new text.
   const mainRef = useRef<HTMLElement>(null);
@@ -27,17 +29,19 @@ export function StoryFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative isolate flex min-h-svh flex-col px-4 sm:px-16">
-      <header className="relative z-20 -mx-1.5 flex flex-wrap items-center justify-between pt-3 text-base sm:-mx-2 sm:text-[17px] lg:pointer-events-none">
+      <header className="relative z-20 -mx-1 flex flex-wrap items-center justify-between pt-3 text-[14px] sm:-mx-2 sm:text-[17px] lg:pointer-events-none">
         <TopLink href="/">
           <span className="font-semibold">Alisina Faramarzi</span>
         </TopLink>
         <nav aria-label="Main" className="flex">
-          <TopLink href="/short">Short version</TopLink>
+          <TopLink href="/short">Experience</TopLink>
+          <TopLink href="/about">About</TopLink>
           <TopLink href="/linkedin-assist">Project</TopLink>
           <TopLink href="/ask">Ask</TopLink>
         </nav>
       </header>
-      {!isDoor && !isShort && <ShipView />}
+      {isAbout && <AboutView />}
+      {!isDoor && !isShort && !isAbout && <ShipView />}
       <main
         ref={mainRef}
         tabIndex={-1}
@@ -53,7 +57,7 @@ function TopLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
-      className="pointer-events-auto flex min-h-11 items-center px-1.5 underline-offset-4 sm:px-2 outline-offset-2 hover:underline focus-visible:outline-3"
+      className="pointer-events-auto flex min-h-11 items-center px-1 underline-offset-4 sm:px-2 outline-offset-2 hover:underline focus-visible:outline-3"
     >
       {children}
     </Link>

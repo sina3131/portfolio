@@ -24,7 +24,7 @@ const face = {
       // The screen has thin lines, like every screen that somebody has repaired.
       light *= 0.82 + 0.18 * sin(spot.y * 150.0);
       float glow = 0.13 * exp(-dot(at, at) * 9.0);
-      gl_FragColor = vec4(vec3(0.5, 1.0, 0.72) * (light * 1.25 + glow), 1.0);
+      gl_FragColor = vec4(vec3(0.45, 0.78, 1.0) * (light * 1.25 + glow), 1.0);
       #include <colorspace_fragment>
     }
   `,
@@ -47,7 +47,7 @@ const TALL = 1.1;
 
 /** A small robot that floats, about 2 tall. It stands for LinkedIn Assist: it listens, and writes a draft. */
 export function createRobot(paints: Paints) {
-  const { white, dark, steel, green, gold, black, grey, mint, red, rack, wire } = paints;
+  const { white, dark, steel, stripe, gold, black, grey, ice, red, rack, wire } = paints;
   const root = new Group();
   const plan = paints.createPlan();
   const shell = createWorkbench();
@@ -61,7 +61,7 @@ export function createRobot(paints: Paints) {
   add(dark, turned(egg.slice(10, 12), "y", 64));
   add(white, turned(egg.slice(11), "y", 64));
   add(steel, turned(sharp([[-0.21, 0.86], [-0.21, 0.885], [-0.17, 0.885], [-0.17, 0.86]]), "y", 64));
-  add(green, turned(sharp([[-0.05, 0.86], [-0.05, 0.875], [0.01, 0.872], [0.01, 0.855]]), "y", 64));
+  add(stripe, turned(sharp([[-0.05, 0.86], [-0.05, 0.875], [0.01, 0.872], [0.01, 0.855]]), "y", 64));
   // The frame around the face.
   const frame: Point[] = Array.from({ length: 41 }, (_, i) => {
     const angle = (i / 40) * Math.PI * 2;
@@ -74,7 +74,7 @@ export function createRobot(paints: Paints) {
   for (const side of [1, -1]) {
     add(grey, turned(sharp([[0, 0.2], [0.09, 0.2], [0.13, 0.16], [0.13, 0]]), "y", 32), { at: [side * 0.8, 0.22, 0], turn: [0, 0, side * -Math.PI / 2] });
     add(steel, turned(sharp([[0.13, 0.11], [0.15, 0.1], [0.15, 0]]), "y", 28), { at: [side * 0.8, 0.22, 0], turn: [0, 0, side * -Math.PI / 2] });
-    add(mint, turned([[0.151, 0.05], [0.155, 0.0]], "y", 20), { at: [side * 0.8, 0.22, 0], turn: [0, 0, side * -Math.PI / 2] });
+    add(ice, turned([[0.151, 0.05], [0.155, 0.0]], "y", 20), { at: [side * 0.8, 0.22, 0], turn: [0, 0, side * -Math.PI / 2] });
   }
   add(dark, turned(sharp([[0.92, 0.16], [0.98, 0.14], [1.0, 0.08]]), "y", 28));
   add(steel, bar([0, 0.98, 0], [0.05, 1.36, -0.03], 0.013, 10));
@@ -82,9 +82,9 @@ export function createRobot(paints: Paints) {
   // Small jets around the bottom, so that it can turn, and a screen for its mood.
   for (const { y, z } of around(6)) add(steel, turned(sharp([[-0.72, 0.07], [-0.78, 0.09], [-0.78, 0.07], [-0.74, 0.05]]), "y", 18), { at: [y * 0.42, -0.04, z * 0.42] });
   add(black, box(0.3, 0.09, 0.02, 0.01), { at: [0, -0.37, 0.795], turn: [0.42, 0, 0] });
-  for (let i = 0; i < 5; i++) add(i < 4 ? mint : rack, box(0.035, 0.045, 0.01, 0.003), { at: [-0.1 + i * 0.05, -0.37, 0.808], turn: [0.42, 0, 0] });
+  for (let i = 0; i < 5; i++) add(i < 4 ? ice : rack, box(0.035, 0.045, 0.01, 0.003), { at: [-0.1 + i * 0.05, -0.37, 0.808], turn: [0.42, 0, 0] });
   add(gold, box(0.16, 0.3, 0.1, 0.03), { at: [0, -0.1, -0.84] });
-  shell.leaveOut(mint, red);
+  shell.leaveOut(ice, red);
   const { solid, ghost } = shell.build(plan);
   root.add(solid, ghost);
 
@@ -102,7 +102,7 @@ export function createRobot(paints: Paints) {
   const arms = [1, -1].map((side) => {
     const bench = createWorkbench();
     bench.add(white, turned([[-0.42, 0.075], [-0.36, 0.11], [-0.1, 0.1], [0.02, 0.06], [0.05, 0]], "y", 28));
-    bench.add(green, turned(sharp([[-0.33, 0.11], [-0.33, 0.118], [-0.29, 0.118], [-0.29, 0.11]]), "y", 28));
+    bench.add(stripe, turned(sharp([[-0.33, 0.11], [-0.33, 0.118], [-0.29, 0.118], [-0.29, 0.11]]), "y", 28));
     for (const x of [-0.045, 0, 0.045]) {
       bench.add(steel, bar([x, -0.42, 0], [x * 1.4, -0.52, 0.02], 0.018, 10));
       bench.add(dark, bar([x * 1.4, -0.52, 0.02], [x * 1.3, -0.6, 0.06], 0.017, 10));
@@ -135,7 +135,7 @@ export function createRobot(paints: Paints) {
     const [from, to] = [PIECES[a].at, PIECES[b].at];
     const middle = from.map((one, i) => (one + to[i]) / 2 + (i === 2 ? 0.16 : 0)) as Point;
     inside.add(wire, pipe([from, middle, to], 0.014, 24, 8));
-    const spark = new Mesh(new SphereGeometry(0.035, 12, 10), paints.mint);
+    const spark = new Mesh(new SphereGeometry(0.035, 12, 10), paints.ice);
     root.add(spark);
     return { a, b, from, middle, to, spark };
   });

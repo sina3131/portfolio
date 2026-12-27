@@ -7,6 +7,7 @@ async function slide(page: Page, name: string, key: "Home" | "End") {
 
 test("big steps throw the dots off the map", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Try the settings" }).click();
   await slide(page, "Step size", "End");
   // The test computers have no graphics card, so the universe takes a while to start there.
   await expect(page.getByText("The steps are too big")).toBeVisible({ timeout: 15_000 });

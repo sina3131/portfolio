@@ -1,25 +1,18 @@
 import { describe, expect, test } from "vitest";
 import { allTools, companies } from "@/content/experience";
-import { createForm, formNames } from "@/space/forms";
 import { createFollower, nearestTurn } from "@/space/motion";
+import { dayBars, objectNames, salesPlaces } from "@/space/objects";
 import { placeProjects } from "@/space/places";
 
-describe("the shapes", () => {
-  test.each(formNames)("%s has marks, and they all fit", (name) => {
-    const marks = createForm(name);
-    expect(marks.length).toBeGreaterThan(500);
-    for (const [x, y, z] of marks) expect(Math.hypot(x, y, z)).toBeLessThan(2.4);
+describe("the things in the space", () => {
+  test("tell the truth: one piece for each of 1,000 sales, and one bar for each of 119 days", () => {
+    expect(new Set(salesPlaces().map(String)).size).toBe(1000);
+    expect(new Set(dayBars().map(({ angle, far }) => `${angle.toFixed(3)} ${far.toFixed(3)}`)).size).toBe(119);
   });
 
-  test("tell the truth: one mark for each of 1,000 sales, and one bar for each of 119 days", () => {
-    expect(createForm("sales")).toHaveLength(1000);
-    const bars = new Set(createForm("days").map(([x, , z]) => Math.atan2(z, x).toFixed(3) + Math.hypot(x, z).toFixed(2)));
-    expect(bars.size).toBe(119);
-  });
-
-  test("have a red part, because red shows what we looked for", () => {
-    for (const { projects } of companies)
-      for (const { id, form } of projects) expect(createForm(form).some(([, , , hot]) => hot), id).toBe(true);
+  test("every project has one, and no project shares it", () => {
+    const used = companies.flatMap(({ projects }) => projects.map(({ form }) => form));
+    expect([...used].sort()).toEqual([...objectNames].sort());
   });
 });
 

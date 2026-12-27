@@ -22,7 +22,7 @@ export function RepairAssistant({ view }: { view: RepairView }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <p>The crew: “{view.customer}”</p>
-        <div aria-live="polite" className="rounded-lg border-[1.5px] border-ink p-4">
+        <div aria-live="polite" className="rounded-lg border border-ink/35 p-4">
           <p className="text-xl font-medium text-white">Assistant: “{answer}”</p>
           {source && <p>Source: {source}</p>}
           <p className="mt-1">

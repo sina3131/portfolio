@@ -79,7 +79,7 @@ export function AskAlisina({ hasModel }: { hasModel: boolean }) {
 function Reply({ answer, by }: Found) {
   const { href, label } = answer ? (answer.link ?? {}) : { href: linkedIn, label: ask.toLinkedIn };
   return (
-    <div className="flex flex-col items-start gap-3 border-l-3 border-ink pl-4">
+    <div className="flex flex-col items-start gap-3 border-l border-gold/70 pl-4">
       {answer && <h2 className="font-semibold">{answer.question}</h2>}
       <p className="text-xl font-medium">{answer ? answer.answer : ask.noAnswer}</p>
       {by && <p>{by}</p>}

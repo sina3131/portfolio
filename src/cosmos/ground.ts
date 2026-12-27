@@ -4,9 +4,9 @@ import { STAGE } from "@/playground/stage";
 
 const EDGE = 1.5;
 /** The net has this many threads in each direction, and a light for every step on a thread. */
-const THREADS = 43;
-const STEPS = 250;
-const DUST = 5200;
+const THREADS = 57;
+const STEPS = 330;
+const DUST = 9000;
 
 const shader = {
   vertexShader: /* glsl */ `
@@ -36,11 +36,11 @@ const shader = {
 
       float edge = 1.0 - smoothstep(${(EDGE - 0.55).toFixed(2)}, ${EDGE.toFixed(2)}, length(place.xy));
       float red = clamp(lit * (0.25 + 1.15 * shine) + 0.55 * wave, 0.0, 1.0);
-      // Deep places are blue, high places are green.
+      // Deep places are dark blue, high places are pale, and everything close to the star is golden.
       tint = mix(mix(low, high, smoothstep(-0.55, 0.42, position.z)), hot, red);
       float twinkle = 0.82 + 0.18 * sin(time * (0.8 + 2.0 * fract(seed * 13.7)) + seed * 90.0);
       light = strength * edge * twinkle * (0.42 + 0.75 * shade + 0.8 * red) * (0.65 + 0.35 * seed);
-      gl_PointSize = ratio * clamp(zoom * 0.0088 * (0.75 + 0.5 * shade + 0.5 * red + 1.2 * pow(seed, 14.0)), 1.9, 8.0);
+      gl_PointSize = ratio * clamp(zoom * 0.0066 * (0.75 + 0.5 * shade + 0.5 * red + 1.2 * pow(seed, 14.0)), 1.6, 7.0);
     }
   `,
   fragmentShader: /* glsl */ `
@@ -49,7 +49,7 @@ const shader = {
     void main() {
       vec2 at = gl_PointCoord * 2.0 - 1.0;
       float far = dot(at, at);
-      gl_FragColor = vec4(mix(tint, vec3(1.0), 0.3 * exp(-far * 9.0)), light * exp(-far * 2.6));
+      gl_FragColor = vec4(tint * light * (exp(-far * 3.2) + 1.6 * exp(-far * 22.0)), 1.0);
     }
   `,
 };
@@ -68,7 +68,7 @@ function placeLights(): Point[] {
 }
 
 /** The landscape as a net of small lights, like the pictures of how heavy things bend space. */
-export function createGround(stage: Record<"box" | "screen" | "turn", IUniform>, hot: string) {
+export function createGround(stage: Record<"box" | "screen" | "turn", IUniform>) {
   const lights = placeLights();
   const uniforms = {
     ...stage,
@@ -78,9 +78,9 @@ export function createGround(stage: Record<"box" | "screen" | "turn", IUniform>,
     strength: { value: 1 },
     lowest: { value: { x: 0, y: 0 } },
     waves: { value: new Vector3(-1, -1, -1) },
-    low: { value: new Color("#3f7dff").convertLinearToSRGB() },
-    high: { value: new Color("#8fe8b4").convertLinearToSRGB() },
-    hot: { value: new Color(hot).convertLinearToSRGB() },
+    low: { value: new Color(0.045, 0.15, 0.62) },
+    high: { value: new Color(0.42, 0.66, 1.0) },
+    hot: { value: new Color(2.6, 1.05, 0.26) },
   };
   const geometry = new BufferGeometry();
   const place = new BufferAttribute(new Float32Array(lights.length * 3), 3);

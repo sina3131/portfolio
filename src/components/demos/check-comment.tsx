@@ -20,7 +20,7 @@ export function CheckComment() {
       <TextField label="The comment" value={comment} onChange={setComment} rows={5} />
       {comment.trim() && (
         <div aria-live="polite" className="flex flex-col gap-3">
-          <p className="border-l-3 border-ink pl-3">
+          <p className="border-l border-gold/70 pl-3">
             {pieces.map(({ text, reason }, index) =>
               reason ? (
                 <s key={index} className="bg-ink px-1 text-ground">

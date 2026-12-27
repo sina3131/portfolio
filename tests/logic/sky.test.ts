@@ -1,26 +1,24 @@
 import { expect, test } from "vitest";
-import { createGalaxy, createRings } from "@/space/sky";
-import { createStars } from "@/space/stars";
-import { Vector3 } from "three";
+import { placeStar } from "@/space/constellations";
+import { placeMoon } from "@/space/sky";
+import { starTint } from "@/universe/sky";
 
-test("the sky is full of small stars, with a few big ones", () => {
-  const stars = createStars();
-  const big = stars.filter(({ size }) => size > 10);
-  expect(stars.length).toBeGreaterThan(5000);
-  expect(big.length).toBeGreaterThan(20);
-  expect(big.length).toBeLessThan(stars.length / 20);
-  for (const { place } of stars) expect(place.length()).toBeCloseTo(60, 3);
+test("the middle of the Milky Way is straight ahead, and its north pole is up", () => {
+  // Both places are the official ones, from 1958.
+  const middle = placeStar([17.7611, -28.936]);
+  expect(middle.z).toBeCloseTo(-1, 4);
+  expect(placeStar([12.857, 27.128]).y).toBeCloseTo(1, 4);
 });
 
-test("a galaxy is a flat disc", () => {
-  for (const { place } of createGalaxy(5, 2, "#ffffff")) {
-    expect(Math.hypot(place.x, place.z)).toBeLessThanOrEqual(5.001);
-    expect(Math.abs(place.y)).toBeLessThan(0.5);
-  }
+test("hot stars are blue and cool stars are orange", () => {
+  const [rigel, betelgeuse] = [starTint(-0.03), starTint(1.85)];
+  expect(rigel.b).toBeGreaterThan(rigel.r);
+  expect(betelgeuse.r).toBeGreaterThan(betelgeuse.b * 1.5);
 });
 
-test("rings go around a planet, and not through it", () => {
-  const rings = createRings({ at: new Vector3(0, 0, -40), radius: 2, land: "#000000", light: "#ffffff", hasRings: true });
-  expect(rings.length).toBeGreaterThan(2000);
-  for (const { place } of rings) expect(place.length()).toBeGreaterThan(2.8);
+test("after one turn of Ganymede, Io and Europa are back too", () => {
+  for (const moon of [0, 1, 2]) expect(placeMoon(moon, 44).distanceTo(placeMoon(moon, 0))).toBeCloseTo(0);
+  // Io is quicker than Europa: after a quarter of the time it is back alone.
+  expect(placeMoon(0, 11).distanceTo(placeMoon(0, 0))).toBeCloseTo(0);
+  expect(placeMoon(1, 11).distanceTo(placeMoon(1, 0))).toBeGreaterThan(1);
 });

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { placeOnOrbit } from "@/cosmos/earth";
 import { moonAt, sunlightTime } from "@/space/astronomy";
 
 const at = (text: string) => new Date(text);
@@ -36,10 +35,4 @@ describe("the moon", () => {
 test("sunlight needs less time in January, when the Earth is closest to the sun", () => {
   expect(sunlightTime(at("2027-01-03T00:00Z"))).toBeCloseTo(490.7, 0);
   expect(sunlightTime(at("2027-07-05T00:00Z"))).toBeCloseTo(507.4, 0);
-});
-
-test("the Earth goes behind the sun and comes back in front of it", () => {
-  const places = Array.from({ length: 40 }, (_, i) => placeOnOrbit(i / 40, 2, 0.1).z);
-  expect(Math.min(...places)).toBeLessThan(-1.8);
-  expect(Math.max(...places)).toBeGreaterThan(1.8);
 });

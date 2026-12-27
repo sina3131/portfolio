@@ -8,11 +8,11 @@ import { tell } from "@/ship/news";
 export function PartList({ view }: { view: SystemView }) {
   return (
     <div className="flex w-full flex-col gap-5">
-      <ul className="border-t-[1.5px] border-ink">
+      <ul className="border-t border-ink/25">
         {view.parts.map(({ name, job, stage }) => (
           <li
             key={name}
-            className="flex items-center justify-between gap-4 border-b-[1.5px] border-ink py-1.5"
+            className="flex items-center justify-between gap-4 border-b border-ink/25 py-1.5"
             onPointerEnter={() => tell({ kind: "point", step: stage })}
             onPointerLeave={() => tell({ kind: "point", step: null })}
           >

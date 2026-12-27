@@ -7,7 +7,7 @@ export function StageLinks({ current }: { current: number | "report" }) {
     <nav aria-label="Steps of the mission" className="-ml-2 flex flex-wrap items-center">
       {stageList.map(({ number, name }) => (
         <StageLink key={number} href={`/mission/${number}`} isCurrent={number === current}>
-          <span className="grid size-8 place-items-center rounded-full border-[1.5px] border-ink font-semibold tabular-nums group-hover:bg-ink/20 group-aria-[current]:bg-ink group-aria-[current]:text-ground">
+          <span className="grid size-8 place-items-center rounded-full border border-ink/35 font-semibold tabular-nums group-hover:bg-ink/20 group-aria-[current]:bg-ink group-aria-[current]:text-ground">
             {number}
           </span>
           {/* Everybody can hear the names, but there is only room to show one. */}
@@ -15,7 +15,7 @@ export function StageLinks({ current }: { current: number | "report" }) {
         </StageLink>
       ))}
       <StageLink href="/mission/report" isCurrent={current === "report"}>
-        <span className="rounded-full border-[1.5px] border-ink px-3 py-0.5 font-semibold group-hover:bg-ink/20 group-aria-[current]:bg-ink group-aria-[current]:text-ground">
+        <span className="rounded-full border border-ink/35 px-3 py-0.5 font-semibold group-hover:bg-ink/20 group-aria-[current]:bg-ink group-aria-[current]:text-ground">
           Report
         </span>
       </StageLink>

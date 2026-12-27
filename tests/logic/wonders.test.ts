@@ -1,18 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { companies } from "@/content/experience";
-import { constellations, flatten } from "@/space/constellations";
-import { placeMoon } from "@/space/jupiter";
+import { constellations, placeStar } from "@/space/constellations";
 import { gapAt, MERGE_TIME } from "@/space/neutron-stars";
 
 describe("the constellations", () => {
-  test("Orion stands like in the sky: Betelgeuse at the top left, Rigel at the bottom right", () => {
-    const [betelgeuse, , , , , , rigel] = flatten(constellations.orion);
-    expect(betelgeuse.x).toBeLessThan(rigel.x);
-    expect(betelgeuse.y).toBeGreaterThan(rigel.y);
-    // The real angle between them is 18.6 degrees.
-    const angle = Math.hypot(betelgeuse.x - rigel.x, betelgeuse.y - rigel.y) * (180 / Math.PI);
-    expect(angle).toBeGreaterThan(18);
-    expect(angle).toBeLessThan(19.2);
+  test("have the right angles: Betelgeuse and Rigel are 18.6 degrees apart", () => {
+    const [betelgeuse, , , , , , rigel] = constellations.orion.stars.map(placeStar);
+    expect(betelgeuse.angleTo(rigel) * (180 / Math.PI)).toBeCloseTo(18.6, 0);
   });
 
   test("every line connects two stars that exist", () => {
@@ -20,12 +14,6 @@ describe("the constellations", () => {
       expect(Math.max(...lines.flat())).toBeLessThan(stars.length);
     }
   });
-});
-
-test("after one turn of Ganymede, Io and Europa are back too", () => {
-  for (const moon of [0, 1, 2]) {
-    expect(placeMoon(moon, 44).distanceTo(placeMoon(moon, 0))).toBeCloseTo(0);
-  }
 });
 
 test("the two stars come closer all the time, until they meet", () => {

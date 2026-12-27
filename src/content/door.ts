@@ -1,3 +1,4 @@
+import type { DoorName } from "@/cosmos/show-cosmos";
 import type { DescentNews } from "@/playground/descent";
 import type { PictureName } from "@/playground/goals";
 import type { TrainingSettings } from "@/playground/network";
@@ -6,8 +7,14 @@ export const door = {
   /** The full stop is not here, because the page paints it red. */
   opening: "Small steps, in the right direction",
   who: "I’m Alisina, a forward deployed engineer. I find out what the problem really is, then build what solves it.",
-  toShortVersion: "My experience and CV",
-  toStory: "Build a starship with me",
+  /** The three doors, from the most important one to the least. */
+  doors: [
+    { name: "star", href: "/short", label: "My experience", more: "Companies, projects and my CV" },
+    { name: "ship", href: "/mission/1", label: "Build a starship with me", more: "" },
+    { name: "earth", href: "/about", label: "About Alisina", more: "" },
+  ] satisfies { name: DoorName; href: string; label: string; more: string }[],
+  tryIt: "Try the settings",
+  hideIt: "Hide the settings",
   views: { landscape: "Gradient descent", network: "Neural network" },
   viewsLabel: "What to play with",
   startOver: "Start over",
@@ -16,7 +23,7 @@ export const door = {
 };
 
 export const landscape = {
-  text: "The dots are looking for the lowest valley, right below the sun. They can’t see it. They only feel the slope under their feet, and AI learns the same way.",
+  text: "The dots are looking for the lowest valley, right below the star. They can’t see it. They only feel the slope under their feet, and AI learns the same way.",
   step: "Step size",
   momentum: "Momentum",
   hills: "Hills",

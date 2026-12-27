@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { chapters } from "@/content/about";
 import { companies } from "@/content/experience";
 import { stageNumbers } from "@/content/mission";
 import { site } from "@/content/site";
@@ -8,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     `/mission/${number}`,
     `/mission/${number}/underneath`,
   ]);
-  const pages = ["/", "/underneath", "/short", "/linkedin-assist", "/linkedin-assist/underneath", "/ask", "/mission/report"];
+  const pages = ["/", "/underneath", "/short", "/linkedin-assist", "/linkedin-assist/underneath", "/ask", "/mission/report", "/credits", "/about", ...chapters.map(({ id }) => `/about/${id}`)];
   const work = companies.flatMap(({ id, projects }) => [
     `/experience/${id}`,
     ...projects.map((project) => `/experience/${id}/${project.id}`),

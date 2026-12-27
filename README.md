@@ -18,18 +18,24 @@ Open http://localhost:3000.
 All text of the story is in `src/content`. Each step of the mission has its own file in `src/content/mission`,
 and `src/content/report.ts` has the flight report.
 
-The companies and projects in the 3D space are in `src/content/experience.ts`. The space itself is
-in `src/space`: `forms.ts` has the shapes, `places.ts` says where they are,
-`sky.ts` has the universe around them, and `guide.ts` has the hand that shows how it works.
+## The 3D
 
-The front page has two layers. `src/playground` has the landscape and the network that visitors
-play with. `src/cosmos` has the universe behind them, with one file for each thing in it, such as
-`black-hole.ts`. `show-cosmos.ts` says where each thing hangs.
+Every page with 3D uses the same sun, planets, stars and light. They are in `src/universe`:
+`film.ts` turns the measured light into a picture on the screen, and `power.ts` finds out what the
+computer can manage. A computer without a graphics card gets a still picture.
 
-The starship is in `src/ship`. `views.ts` says what the 3D shows at each address, and `news.ts` is how
-the page tells it about a choice. `parts.ts` builds the ship from simple shapes, `crew.ts` moves the
-astronauts, and `show-ship.ts` puts everything together. The coastlines of the Earth in `land.webp`
-come from [Natural Earth](https://www.naturalearthdata.com), which is in the public domain.
+| Folder | What it draws |
+| --- | --- |
+| `src/cosmos` | The universe behind the front page |
+| `src/playground` | The landscape and the network that visitors play with |
+| `src/space` | The companies and projects. Their text is in `src/content/experience.ts` |
+| `src/about` | The pages about me. Their text is in `src/content/about.ts` |
+| `src/ship` | The starship, the crew and the robot. `views.ts` says what each address shows |
+
+The head in `public/about` is a photo on top of a measured depth. The photo is
+`src/pictures/alisina-at-desk.jpg`. The maps in `public/space` come from other people. They are named in
+`src/content/credits.ts`, which the page `/credits` shows. Two of them, the stars and the Milky Way,
+have the licence CC BY-SA 4.0.
 
 ## Change the documents in step 4
 

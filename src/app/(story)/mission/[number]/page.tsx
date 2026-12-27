@@ -32,7 +32,7 @@ export default async function Outside({ params }: Props) {
       <h1 className="text-2xl leading-tight font-medium tracking-tight xl:text-3xl">{surface.opening}</h1>
       {surface.then && <p>{surface.then}</p>}
       <Task task={surface.task} />
-      <p className="border-l-3 border-ink pl-4">
+      <p className="border-l border-gold/70 pl-4">
         <strong>How I work: {skill.title.toLowerCase()}.</strong> {skill.text}
       </p>
       <div className="flex flex-wrap gap-3">

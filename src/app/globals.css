@@ -2,13 +2,19 @@
 
 /* The whole site is in space, so it is always dark. */
 :root {
-  --ground: #07140e;
-  --ink: #b9f3cb;
+  --ground: #04060b;
+  --ink: #eef2f8;
+  --soft: #a9b5c8;
+  /* The light of our star, for what is most important. */
+  --gold: #ffcf8a;
+  /* The light of plans, signals and machines. */
+  --ice: #9fd0ff;
+  --line: color-mix(in srgb, var(--ink) 24%, transparent);
   --goal: #f25571;
-  --picture-letter: #7fe0a0;
-  --picture-bright: #d9ffe4;
-  --picture-far: #3f8f66;
-  --picture-ground: #07140e;
+  --picture-letter: #8fc4ff;
+  --picture-bright: #ffffff;
+  --picture-far: #3d6ca8;
+  --picture-ground: #04060b;
   --picture-goal: #b0122e;
   --picture-goal-bright: #d81638;
   --picture-goal-hot: #f25571;
@@ -21,10 +27,180 @@
 @theme inline {
   --color-ground: var(--ground);
   --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-gold: var(--gold);
+  --color-ice: var(--ice);
+  --color-line: var(--line);
   /* Red means one thing on this site: the goal. */
   --color-goal: var(--goal);
   --font-sans: var(--font-geist-sans), Arial, sans-serif;
   --font-mono: var(--font-geist-mono), Menlo, monospace;
+}
+
+/* The big line on a page. */
+.title {
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* The way into my experience. It shines like the star that it belongs to. */
+.door-main {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 1rem 1.25rem 1rem 1.75rem;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #ffe9c4, #ffc673 55%, #ff9f45);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 0 0 1px rgb(255 205 130 / 0.35),
+    0 6px 50px -6px rgb(255 160 60 / 0.55);
+  color: #241302;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  outline-offset: 4px;
+  transition:
+    box-shadow 0.4s,
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.door-main:hover,
+.door-main:focus-visible {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 0 0 1px rgb(255 220 160 / 0.7),
+    0 10px 80px -4px rgb(255 160 60 / 0.9);
+}
+
+.door-more {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.door-side {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: 1.75rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  outline-offset: 6px;
+}
+
+.door-side + .door-side {
+  margin-top: -0.9rem;
+}
+
+.door-arrow {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.door-side .door-arrow {
+  width: 1.2rem;
+  color: var(--gold);
+}
+
+.group:is(:hover, :focus-visible) .door-arrow {
+  transform: translateX(5px);
+}
+
+:is(.door-main, .door-side):focus-visible {
+  outline: 3px solid var(--ink);
+}
+
+/* The names of the things in the sky. */
+.door-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 0 6px var(--ground),
+    0 0 16px var(--ground);
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+
+.door-name-main {
+  color: #ffe2b4;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.door-name[data-called] {
+  background: rgb(4 6 11 / 0.6);
+  color: #fff;
+}
+
+@media (max-width: 63.99rem) {
+  .door-name {
+    font-size: 0.75rem;
+  }
+  .door-name-main {
+    font-size: 1rem;
+  }
+}
+
+/* A soft shadow behind the words, so that no star looks like a full stop. */
+.door-shade {
+  background: linear-gradient(to right, color-mix(in srgb, var(--ground) 82%, transparent) 26%, transparent 46%);
+}
+
+/* The settings, on dark glass. */
+.door-panel {
+  padding: 1.1rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: rgb(7 10 18 / 0.72);
+  backdrop-filter: blur(14px);
+  font-size: 0.9375rem;
+}
+
+/* The end of the flight into a door: the light of the star, or the dark of space. */
+.door-light {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--ground);
+  animation: fill 1.05s cubic-bezier(0.8, 0, 0.9, 0.6) both;
+}
+
+.door-light-star {
+  background: radial-gradient(circle at var(--x) var(--y), #fff6e4, #ffc673 38%, #c45a12 85%);
+}
+
+@keyframes fill {
+  from,
+  45% {
+    opacity: 0;
+  }
 }
 
 /* A thin line with a round handle that is big enough for a thumb. */
@@ -33,7 +209,7 @@
   height: 32px;
   width: 100%;
   cursor: pointer;
-  background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
 }
 
 .slider::-webkit-slider-thumb {
@@ -84,7 +260,7 @@
   width: 1.5rem;
   height: 1.5rem;
   margin-left: 0.15rem;
-  border: 1.5px solid var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
   border-radius: 50%;
   background: var(--ground);
   font-size: 0.85rem;
@@ -99,8 +275,8 @@
 .space-go::after {
   content: "";
   position: absolute;
-  inset: -1.5px;
-  border: 1.5px solid var(--goal);
+  inset: -1px;
+  border: 1px solid var(--gold);
   border-radius: 50%;
   animation: call 2.6s ease-out infinite;
 }
@@ -145,7 +321,7 @@
   left: -22px;
   width: 44px;
   height: 44px;
-  border: 3px solid var(--goal);
+  border: 2px solid var(--gold);
   border-radius: 50%;
   opacity: 0;
   transform: scale(0.3);
@@ -197,22 +373,6 @@
   mask-image: linear-gradient(to bottom, black calc(100% - 4rem), transparent);
 }
 
-/* The photo has a white wall, so its edges fade into the dark page. */
-.portrait {
-  --fade: 3rem;
-  mask-image: linear-gradient(to bottom, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
-  mask-composite: intersect;
-}
-
-@media (min-width: 64rem) {
-  .portrait {
-    --fade: 7rem;
-    mask-image:
-      linear-gradient(to bottom, transparent, black var(--fade), black calc(100% - var(--fade)), transparent),
-      linear-gradient(to right, transparent, black 9rem);
-  }
-}
-
 /* Text that floats in the space stays readable when a shape or a galaxy passes behind it. */
 .space-text {
   background: radial-gradient(farthest-side at 35% 45%, color-mix(in srgb, var(--ground) 80%, transparent) 30%, transparent);
@@ -253,6 +413,11 @@
       color-mix(in srgb, var(--ground) 60%, transparent) 42%,
       transparent 56%
     );
+}
+
+/* The portrait needs less shade than the ship, because nothing stands behind the words. */
+.about-shade {
+  background: linear-gradient(to right, color-mix(in srgb, var(--ground) 88%, transparent) 22%, transparent 48%);
 }
 
 /* On a phone, the ship stays at the top, so that a choice below it can be seen in it. */

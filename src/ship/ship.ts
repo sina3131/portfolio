@@ -1,4 +1,4 @@
-import { Group, Vector3 } from "three";
+import { Group, PointLight, Vector3 } from "three";
 import { createFollower } from "@/space/motion";
 import { createFlame, createThoughts, type Specks } from "./effects";
 import type { Paints } from "./paint";
@@ -36,7 +36,7 @@ function createParts(paints: Paints, root: Group) {
 }
 
 /**
- * The ship: green light where it is only planned, and metal where it is built. It takes a while to
+ * The ship: blue light where it is only planned, and metal where it is built. It takes a while to
  * make, so this stops after every part ("yield"), and whoever asked decides when to go on.
  */
 export function* createShip(paints: Paints) {
@@ -53,6 +53,10 @@ export function* createShip(paints: Paints) {
     root.add(flame.root);
     return flame;
   });
+  // The flames light up the tanks and everything else around them.
+  const fire = new PointLight("#8fb0ff", 0, 9, 1.6);
+  fire.position.set(FLAME_AT - 0.5, 0, 0);
+  root.add(fire);
   const thoughts = createThoughts();
   thoughts.root.position.x = BRAIN_AT;
   root.add(thoughts.root);
@@ -96,6 +100,7 @@ export function* createShip(paints: Paints) {
       }
       const brain = parts.find(({ name }) => name === "brain")!;
       thoughts.update(time, pixel, isOpen && brain.isMounted ? 1 : 0);
+      fire.intensity = 26 * power * (0.94 + 0.06 * Math.sin(time * 43));
       for (const flame of flames) flame.update(time, power);
     },
   };

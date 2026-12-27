@@ -34,7 +34,7 @@ const fragmentShader = /* glsl */ `
       // Waves that are closer together than two pixels would only flicker.
       float width = fwidth(2.0 * angleAt(max(then, -9.0)));
       wave = mix(pow(wave, 5.0), 0.25, smoothstep(0.7, 2.2, width));
-      light += mix(vec3(0.25, 0.9, 0.62), vec3(0.45, 0.66, 1.0), far) * wave * strong * 0.62 * smoothstep(0.1, 0.22, far);
+      light += mix(vec3(0.5, 0.8, 1.0), vec3(0.4, 0.55, 1.0), far) * wave * strong * 0.62 * smoothstep(0.1, 0.22, far);
     }
 
     float gap = 0.24 * pow(left(time), 0.25);
@@ -57,6 +57,8 @@ const fragmentShader = /* glsl */ `
       light += vec3(0.7, 0.85, 1.0) * bright * 0.8 * exp(-abs(spot.x) * (70.0 - 30.0 * abs(spot.y))) * smoothstep(0.3 * age, 0.1 * age, abs(spot.y));
     }
     float fade = smoothstep(0.0, 2.0, time) * smoothstep(${ROUND_TIME.toFixed(1)}, ${(ROUND_TIME - 2).toFixed(1)}, time);
+    // Our film wants real amounts of light.
+    light = pow(light, vec3(1.9)) * 1.6;
     gl_FragColor = vec4(light * fade * (1.0 - smoothstep(0.55, 1.0, length(vec2(spot.x, spot.y / 0.75)))), 0.0);
   }
 `;

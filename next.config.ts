@@ -20,7 +20,11 @@ const nextConfig: NextConfig = {
     { source: "/scene/:number(\\d)", destination: "/mission/:number", permanent: true },
     { source: "/scene/:number(\\d)/underneath", destination: "/mission/:number/underneath", permanent: true },
   ],
-  headers: async () => [{ source: "/:path*", headers: safetyHeaders }],
+  headers: async () => [
+    { source: "/:path*", headers: safetyHeaders },
+    // The maps of the planets are big and almost never change, so the browser keeps them for a month.
+    { source: "/space/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
+  ],
   turbopack: {
     rules: {
       // Turns Tailwind's class names into ordinary CSS.

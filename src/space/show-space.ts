@@ -1,35 +1,44 @@
 import {
-  CanvasTexture,
+  AdditiveBlending,
+  BufferGeometry,
   CatmullRomCurve3,
+  Color,
+  DirectionalLight,
   Group,
+  Line,
+  Mesh,
   PerspectiveCamera,
   Plane,
+  Points,
   Raycaster,
   Scene,
-  Sprite,
-  SpriteMaterial,
+  ShaderMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
-import { createForm, leans, type FormName, type Mark } from "./forms";
+import { createPaints } from "@/ship/paint";
+import { createFilm } from "@/universe/film";
+import { isSmallScreen } from "@/universe/maps";
+import { createMirror } from "@/universe/mirror";
+import { hasNoGraphicsCard } from "@/universe/power";
+import { type Body, type BodyName, createBody } from "./bodies";
 import { getHandStep, roundTime, type Lessons } from "./guide";
-import { createShape, type Colours, type Shape } from "./marks";
 import { createFollower, nearestTurn } from "./motion";
 import { bestTurn, placeCompanies, placeProjects } from "./places";
 import { createPace } from "./pace";
+import { createObject, type ObjectName } from "./objects";
+import { createRiver } from "./river";
 import { createSky } from "./sky";
 
 /** Where the visitor is. No company: at the line. No project: inside a company. */
 export type Level = { company?: string; project?: string };
 
-type Item = { id: string; form: FormName; tools: string[] };
-export type SpaceCompany = Item & { projects: Item[] };
+export type SpaceCompany = { id: string; body: BodyName; projects: { id: string; form: ObjectName }[] };
 
 type Settings = {
   companies: SpaceCompany[];
   level: Level;
-  colours: Colours;
   /** The line is part of a longer page, so the page must still scroll. */
   isEmbedded: boolean;
   /** The name of a company or project, as an element on the page. */
@@ -42,21 +51,20 @@ type Settings = {
 type Node = {
   address: string;
   place: Vector3;
-  shape: Shape;
   size: number;
   strength: ReturnType<typeof createFollower>;
-  grow: ReturnType<typeof createFollower>;
-  gather: ReturnType<typeof createFollower>;
+  /** From 0 to 1 while somebody points at it. */
+  call: ReturnType<typeof createFollower>;
   /** When its heart started to beat the last time. */
   beatAt: number;
 };
-type Company = Node & { id: string; projects: Node[]; tools: string[] };
+/** A project is a thing in space. It is only built when somebody comes to see it. */
+type Project = Node & { object: Group; form: ObjectName; isBuilt: boolean; grow: ReturnType<typeof createFollower>; gather: ReturnType<typeof createFollower> };
+/** A company is a world of its own, and its projects go around it. */
+type Company = Node & { id: string; body: Body; scale: ReturnType<typeof createFollower>; orbit: Line<BufferGeometry, ShaderMaterial>; projects: Project[] };
 
 /** A slow device skips pictures, so that everything still moves at the right speed. */
 const LONGEST_FRAME = 0.2;
-const GROWN = 9;
-/** How big one mark is, for a shape of size 1. */
-const MARK = 0.024;
 const LOOK_AROUND = 0.0052;
 /** One heart after another beats, so that the shapes look alive. In seconds. */
 const BEAT_TIME = 1.5;
@@ -72,11 +80,16 @@ export const toAddress = ({ company, project }: Level) => [company, project].fil
 
 /** Shows the space on a canvas until stop() is called. It knows nothing about React. */
 export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
-  const { colours, isEmbedded } = settings;
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "high-performance" });
-  const camera = new PerspectiveCamera(42, 1, 0.1, 80);
-  const scene = new Scene();
+  const { isEmbedded } = settings;
+  // Without a graphics card there is one good picture instead of many slow ones.
+  const isWeak = hasNoGraphicsCard();
+  const isCalm = isWeak || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const renderer = new WebGLRenderer({ canvas, powerPreference: "high-performance" });
+  const film = createFilm(renderer, { glowing: 0.08, corners: 0.3 });
+  const camera = new PerspectiveCamera(42, 1, 0.1, 160);
+  /** The stars, the planets far away, and everything that is here. Each is drawn on top of the one before. */
+  const [stars, planets, scene] = [new Scene(), new Scene(), new Scene()];
+  renderer.autoClear = false;
 
   let width = 0;
   let height = 0;
@@ -84,19 +97,16 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   let isWide = true;
   let level = settings.level;
   let companies: Company[] = [];
-  let path: Shape;
-  let dust: Shape | null = null;
+  let path: ReturnType<typeof createRiver> | null = null;
   let sky: ReturnType<typeof createSky> | null = null;
-  let words: { group: Group; address: string; strength: ReturnType<typeof createFollower> }[] = [];
   let clock = 0;
-  const { getRatio, keepUp } = createPace(renderer);
+  const pace = createPace(renderer);
+  const getRatio = () => (isWeak ? 1 : pace.getRatio());
   // The sway has its own clock. It stops while somebody points at a name, so that the name stands still.
   let sway = 0;
   let lastTime = 0;
   let frame = 0;
   let isVisible = true;
-  /** True while parts of the sky are still being painted. */
-  let isWaiting = false;
   let isLeaving = false;
   let pointedAt: string | null = null;
   let nextBeat = 2;
@@ -118,131 +128,159 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   // The hand really turns the space, but it gives everything back.
   const guideTurn = createFollower(0, 0.16);
   const guideStrength = createFollower(0, 0.25);
+  const riverStrength = createFollower(1, 0.6);
 
   // ---- Building the space ----
 
-  function createNode(address: string, form: FormName, place: Vector3, size: number): Node {
-    const shape = createShape(createForm(form), { size: size * MARK, colours });
-    shape.rotation.x = leans[form] ?? 0;
-    shape.position.copy(place);
-    shape.scale.setScalar(size);
-    scene.add(shape);
+  /** The light that falls on the companies. It comes from the same side as in the sky. */
+  const sun = { value: new Vector3(-0.62, 0.5, 0.6).normalize() };
+
+  function createWorld(address: string, name: BodyName, place: Vector3, size: number) {
+    const body = createBody(name, { sun, isSmall: isSmallScreen(), isWeak, onReady: requestDraw });
+    body.root.position.copy(place);
+    scene.add(body.root);
+    return { address, place, body, size, strength: createFollower(0, 0.45), scale: createFollower(1, 0.9), call: createFollower(0, 0.5), beatAt: -9 };
+  }
+
+  function createProject(address: string, form: ObjectName, place: Vector3, size: number): Project {
+    const object = new Group();
+    object.position.copy(place);
+    object.visible = false;
+    scene.add(object);
     return {
       address,
       place,
-      shape,
+      object,
+      form,
+      isBuilt: false,
       size,
       strength: createFollower(0, 0.35),
       grow: createFollower(1, 0.9),
       gather: createFollower(0, 1),
+      call: createFollower(0, 0.4),
       beatAt: -9,
     };
   }
 
+  // The lamps and the metal are only needed for the projects.
+  const paints = createPaints();
+  const lamp = new DirectionalLight("#ffeed9", 5.6);
+  lamp.position.copy(sun.value).multiplyScalar(30);
+  const rim = new DirectionalLight("#6fa4ff", 2.4);
+  rim.position.set(20, -6, -16);
+  scene.add(lamp, rim);
+
+  /** Builds one thing that is needed and not there yet. One for each frame, so that nothing ever stops. */
+  function buildNext() {
+    const next = findHere().company?.projects.toSorted((a, b) => Number(b.address === toAddress(level)) - Number(a.address === toAddress(level))).find(({ isBuilt }) => !isBuilt);
+    if (!next) return false;
+    if (!scene.environment) {
+      scene.environment = createMirror(renderer, sun.value, new Color(0.12, 0.2, 0.42), isWeak);
+      scene.environmentIntensity = 1.7;
+    }
+    next.object.add(createObject(next.form, paints));
+    next.isBuilt = true;
+    return true;
+  }
+
   function build() {
-    for (const { shape, projects } of companies) [shape, ...projects.map((node) => node.shape)].forEach(remove);
-    if (path) remove(path);
+    companies.forEach(removeCompany);
+    removePath();
     const spots = placeCompanies(isTall);
-    companies = settings.companies.map(({ id, form, projects, tools }, i) => {
+    companies = settings.companies.map(({ id, body, projects }, i) => {
       const place = new Vector3(spots[i].x, spots[i].y, spots[i].z);
       const around = placeProjects(projects.length, isTall);
+      const spotOf = (j: number) => place.clone().add(new Vector3(around[j].x, around[j].y, around[j].z));
       return {
-        ...createNode(id, form, place, isTall ? 1.05 : 1.75),
+        ...createWorld(id, body, place, isTall ? 1.05 : 1.75),
         id,
-        tools,
+        orbit: createOrbit(projects.map((_, j) => spotOf(j))),
         projects: projects.map((project, j) =>
-          createNode(`${id}/${project.id}`, project.form, place.clone().add(new Vector3(around[j].x, around[j].y, around[j].z)), isTall ? 0.56 : 0.92),
+          createProject(`${id}/${project.id}`, project.form, spotOf(j), isTall ? 0.56 : 0.92),
         ),
       };
     });
     path = createPath();
-    scene.add(path);
-    if (!dust) {
-      const marks = Array.from({ length: 420 }, (): Mark => {
-        const [angle, up, far] = [Math.random() * 7, Math.random() * 2 - 1, 7 + Math.random() * 20];
-        return [Math.cos(angle) * far, up * 15, Math.sin(angle) * far];
-      });
-      dust = createShape(marks, { size: 0.03, colours });
-      sky = createSky(renderer, colours.ground, getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace");
-      scene.add(dust, sky.group);
+    scene.add(path.river);
+    if (!sky) {
+      sky = createSky(renderer, getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace", { isWeak, isSmall: isSmallScreen(), onChange: requestDraw });
+      stars.add(sky.group);
+      planets.add(sky.planets);
     }
-    sky?.fit(isTall);
+    sky.fit(isTall);
   }
 
-  /** The line through all companies: a band of marks that twists on its way. */
-  function createPath(): Shape {
+  /** The way that the projects go around their company. */
+  function createOrbit(spots: Vector3[]) {
+    const curve = new CatmullRomCurve3(spots.length > 2 ? spots : [spots[0], spots[0].clone().lerp(spots[1], 0.5).setZ(spots[0].z + 1.4), spots[1], spots[0].clone().lerp(spots[1], 0.5).setZ(spots[0].z - 1.4)], true);
+    const material = new ShaderMaterial({
+      vertexShader: "varying float far; void main() { vec4 seen = modelViewMatrix * vec4(position, 1.0); far = -seen.z; gl_Position = projectionMatrix * seen; }",
+      fragmentShader: "uniform float strength; varying float far; void main() { gl_FragColor = vec4(vec3(0.34, 0.6, 1.0) * strength * 0.3 * clamp(1.7 - far * 0.075, 0.15, 1.0), 1.0); }",
+      uniforms: { strength: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+    });
+    const orbit = new Line(new BufferGeometry().setFromPoints(curve.getPoints(240)), material);
+    orbit.frustumCulled = false;
+    orbit.visible = false;
+    scene.add(orbit);
+    return orbit;
+  }
+
+  /** The way through all companies: a river of stars, from the first job to now. */
+  function createPath() {
     const spots = companies.map(({ place }) => place).toReversed();
-    const [first, last] = [spots[0], spots[spots.length - 1]];
     const before = isTall ? new Vector3(-2.6, -8.5, -3) : new Vector3(-13, -1.4, -5);
     const after = isTall ? new Vector3(-1.8, 8.8, 4) : new Vector3(13, 2.2, 5.5);
-    // The band passes below the shapes, so that they stay easy to see.
-    const below = (spot: Vector3) => spot.clone().add(new Vector3(0, isTall ? -0.2 : -0.35, -0.3));
-    const curve = new CatmullRomCurve3([before, ...[first, ...spots.slice(1, -1), last].map(below), after]);
-    const [length, across] = [isTall ? 420 : 620, 15];
-    const marks: Mark[] = [];
+    // The river passes below the companies, so that they stay easy to see.
+    const below = (spot: Vector3) => spot.clone().add(new Vector3(0, isTall ? -0.5 : -0.75, -0.5));
+    const curve = new CatmullRomCurve3([before, ...spots.map(below), after]);
+    const count = isTall ? 6000 : 13000;
+    const places: number[] = [];
     const along: number[] = [];
-    const point = new Vector3();
-    const ahead = new Vector3();
-    const side = new Vector3();
-    const up = new Vector3();
-    for (let i = 0; i < length; i++) {
-      const share = i / (length - 1);
+    const [point, ahead, side, up] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+    // Most stars are close to the middle of the river, and a few have drifted far away.
+    const drift = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+    for (let i = 0; i < count; i++) {
+      const share = Math.random();
       curve.getPoint(share, point);
       curve.getTangent(share, ahead);
-      side.crossVectors(ahead, new Vector3(0.2, 0.3, 1)).normalize();
+      side.crossVectors(ahead, new Vector3(0.2, 1, 0.3)).normalize();
       up.crossVectors(ahead, side);
-      const angle = share * 15;
-      // Close to a company the band opens up around the shape.
+      // Close to a company, its gravity spreads the river out.
       const near = Math.min(...spots.map((spot) => spot.distanceTo(point)));
-      const wide = 0.34 + 1.25 * Math.exp(-near * near * 0.32);
-      for (let j = 0; j < across; j++) {
-        const far = (j / (across - 1) - 0.5) * 2 * wide;
-        const [a, b] = [Math.cos(angle) * far, Math.sin(angle) * far];
-        marks.push([point.x + side.x * a + up.x * b, point.y + side.y * a + up.y * b, point.z + side.z * a + up.z * b]);
-        along.push(share);
-      }
+      const wide = (0.5 + 1.5 * Math.exp(-near * near * 0.22)) * (i % 9 ? 1 : 2.6);
+      // Three streams wind around each other.
+      const angle = share * 17 + (i % 3) * 2.1;
+      const [a, b] = [Math.cos(angle) * wide * 0.42 + drift() * wide * 0.62, Math.sin(angle) * wide * 0.12 + drift() * wide * 0.2];
+      places.push(point.x + side.x * a + up.x * b, point.y + side.y * a + up.y * b, point.z + side.z * a + up.z * b);
+      along.push(share);
     }
-    return createShape(marks, { size: 0.032, colours, along });
+    return createRiver(places, along);
   }
 
-  /** The tools as words that float around a project, or around everything in a company. */
-  function createWords(address: string, tools: string[], center: Vector3, radius: number, size: number) {
-    const group = new Group();
-    group.position.copy(center);
-    const font = getComputedStyle(canvas).getPropertyValue("--font-geist-mono") || "monospace";
-    tools.forEach((tool, i) => {
-      const sheet = document.createElement("canvas");
-      const pen = sheet.getContext("2d")!;
-      pen.font = `500 44px ${font}`;
-      sheet.width = Math.ceil(pen.measureText(tool).width) + 16;
-      sheet.height = 60;
-      pen.font = `500 44px ${font}`;
-      pen.fillStyle = colours.mark;
-      pen.textBaseline = "middle";
-      pen.fillText(tool, 8, 31);
-      const word = new Sprite(new SpriteMaterial({ map: new CanvasTexture(sheet), transparent: true, depthWrite: false, opacity: 0 }));
-      word.scale.set((sheet.width / 60) * size, size, 1);
-      const angle = (i / tools.length) * Math.PI * 2;
-      const height = Math.sin(i * 2.4) * radius * (address.includes("/") ? 0.34 : 0.62);
-      word.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-      group.add(word);
+  /** The materials belong to the paints, so only the shapes go. */
+  const clear = (root: Group) =>
+    root.traverse((thing) => {
+      if (thing instanceof Mesh || thing instanceof Points) thing.geometry.dispose();
     });
-    scene.add(group);
-    return { group, address, strength: createFollower(0, 0.5) };
+
+  function removePath() {
+    if (!path) return;
+    scene.remove(path.river);
+    path.river.geometry.dispose();
+    path.river.material.dispose();
   }
 
-  function remove(shape: Shape) {
-    scene.remove(shape);
-    shape.geometry.dispose();
-    shape.material.dispose();
-  }
-
-  function removeWords({ group }: (typeof words)[number]) {
-    scene.remove(group);
-    for (const word of group.children as Sprite[]) {
-      word.material.map?.dispose();
-      word.material.dispose();
-    }
+  function removeCompany({ body, orbit, projects }: Company) {
+    scene.remove(body.root, orbit, ...projects.map(({ object }) => object));
+    [body.root, ...projects.map(({ object }) => object)].forEach(clear);
+    body.root.traverse((thing) => {
+      if (thing instanceof Mesh || thing instanceof Points) thing.material.dispose();
+    });
+    orbit.geometry.dispose();
+    orbit.material.dispose();
   }
 
   // ---- Moving between the levels ----
@@ -273,12 +311,12 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     } else if (company) {
       look(company.place);
       turn.target = nearestTurn(bestTurn(company.projects.length, isTall), turn.value);
-      tilt.target = isTall ? 0.05 : company.projects.length > 3 ? 0.44 : 0.2;
+      tilt.target = isTall ? 0.05 : company.projects.length > 3 ? 0.46 : company.projects.length > 2 ? 0.42 : 0.2;
       // A narrow screen needs more distance, or the shapes at the sides are cut off.
       const further = Math.max(1, 1.6 / (width / height));
       distance.target = isTall ? 15.2 : (company.projects.length > 3 ? 12.8 : 10.5) * further;
       asideX.target = isWide ? (width < 1280 ? -0.14 : -0.1) : 0;
-      asideY.target = isTall ? -0.075 : company.projects.length > 3 ? 0.045 : -0.03;
+      asideY.target = isTall ? -0.075 : company.projects.length > 3 ? 0.075 : -0.02;
     } else {
       look(new Vector3(0, 0, 0));
       turn.target = nearestTurn(isTall ? 0 : -0.16, turn.value);
@@ -290,33 +328,23 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
 
     for (const node of companies) {
       const isHere = node === company;
-      node.grow.target = isHere ? GROWN : 1;
-      node.strength.target = company ? (isHere ? (project ? 0.3 : 0.75) : 0) : 1;
-      node.gather.target = 1;
+      node.strength.target = !company || isHere ? 1 : 0;
+      // Inside a company its world is in the middle. On a phone it is far behind the projects.
+      node.scale.target = !company ? 1 : isTall ? 1.9 : project ? 0.95 : company.projects.length > 3 ? 0.62 : 0.72;
       for (const one of node.projects) {
-        one.strength.target = isHere ? (project ? (one === project ? 1 : 0.1) : 0.95) : 0;
+        one.strength.target = isHere && (!project || one === project) ? 1 : 0;
         one.gather.target = isHere ? 1 : 0;
-        one.grow.target = one === project ? 1.3 : 1;
+        one.grow.target = one === project ? 1.25 : 1;
       }
     }
 
-    // Words are only made when somebody comes to see them.
-    const wanted = toAddress(level);
-    if (company && !isEmbedded && !words.some(({ address }) => address === wanted)) {
-      const tools = project
-        ? settings.companies.flatMap(({ id, projects }) => projects.map((one) => ({ ...one, id: `${id}/${one.id}` }))).find(({ id }) => id === wanted)!.tools
-        : company.tools;
-      words.push(createWords(wanted, tools, (project ?? company).place, project ? 1.95 : isTall ? 4.2 : 7.4, project ? 0.17 : 0.24));
-    }
-    for (const one of words) one.strength.target = one.address === wanted ? (project ? 0.95 : 0.34) : 0;
     if (isCalm) finish();
     requestDraw();
   }
 
   const allFollowers = () => [
     ...camerasOwn,
-    ...companies.flatMap((node) => [node, ...node.projects]).flatMap(({ strength, grow, gather }) => [strength, grow, gather]),
-    ...words.map(({ strength }) => strength),
+    ...companies.flatMap(({ strength, scale, call, projects }) => [strength, scale, call, ...projects.flatMap((one) => [one.strength, one.grow, one.gather, one.call])]),
   ];
   const finish = () => allFollowers().forEach((one) => one.jump(one.target));
 
@@ -335,16 +363,12 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     isWide = width >= 1024;
     if (!companies.length || wasTall !== isTall) {
       const isFirst = !companies.length;
-      words.forEach(removeWords);
-      words = [];
       build();
       aim();
       finish();
       if (isFirst && !isCalm) {
         // Everything gathers while we arrive.
         for (const node of companies) {
-          node.gather.jump(level.company ? 1 : 0);
-          node.gather.target = 1;
           for (const one of node.projects) one.gather.jump(0);
         }
         if (!isEmbedded) distance.jump(distance.target * (level.company ? 1.9 : 1.35));
@@ -358,13 +382,13 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
 
   const seen = new Vector3();
   let widths = new WeakMap<HTMLElement, number>();
-  function placeLabel(node: Node, isShown: boolean) {
+  function placeLabel(node: Node, isShown: boolean, low = 1.3) {
     const label = settings.findLabel(node.address);
     if (!label) return;
     seen.copy(node.place).project(camera);
     const far = camera.position.distanceTo(node.place);
     // Measured on the screen, so that the name is below the shape from every angle.
-    const below = toScreen(far) * node.size * (node.address.includes("/") ? 1.12 : 1.42);
+    const below = toScreen(far) * node.size * low;
     const isInFront = seen.z < 1;
     // Names at the back are smaller and weaker, but never too weak to read.
     const near = level.company ? Math.min(1, Math.max(0, (distance.value + 4 - far) / 8)) : 1;
@@ -441,7 +465,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     if (!width || !height || !isVisible) return;
     const passed = lastTime ? Math.min(LONGEST_FRAME, (time - lastTime) / 1000) : 0.016;
     lastTime = time;
-    keepUp();
+    if (!isWeak) pace.keepUp();
     if (!isCalm) {
       clock += passed;
       if (!pointedAt) sway += passed;
@@ -463,61 +487,59 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     camera.setViewOffset(width, height, asideX.value * width, asideY.value * height, width, height);
     camera.updateMatrixWorld();
 
-    const pixel = (height * getRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    const tell = (shape: Shape, strength: number, lift = 0) => {
-      const { uniforms } = shape.material;
-      uniforms.time.value = clock;
-      uniforms.pixel.value = pixel;
-      uniforms.strength.value = strength;
-      uniforms.lift.value = lift;
-      uniforms.hand.value = hand;
-      shape.visible = strength > 0.004;
-    };
+    if (isCalm) while (buildNext());
+    else buildNext();
 
     const isAtLine = !level.company;
     let pathStrength = 1;
     for (const node of companies) {
-      const { shape, projects } = node;
-      const isPointed = isMarked(node);
-      const opened = (node.grow.value - 1) / (GROWN - 1);
-      pathStrength = Math.min(pathStrength, 1 - Math.min(1, opened * 4));
-      tell(shape, node.strength.value * 0.85, isAtLine ? 0.32 : 0);
-      shape.material.uniforms.grow.value = node.grow.value;
-      shape.material.uniforms.gather.value = node.gather.value;
-      shape.material.uniforms.opened.value = opened;
-      shape.material.uniforms.pulse.value = isAtLine ? getPulse(node) : 1;
-      shape.material.uniforms.size.value = node.size * MARK * (1 - opened * 0.45) * (isPointed ? 1.4 : 1);
-      shape.rotation.y = clock * (node.id === "face2face" ? 0 : 0.16);
-      placeLabel(node, isAtLine && !isLeaving);
+      const { body, projects, orbit } = node;
+      node.call.target = isAtLine && isMarked(node) ? 1 : 0;
+      const isHere = level.company === node.id;
+      if (!isAtLine) pathStrength = 0.3;
+      // A world that is not here shrinks into the distance.
+      const beat = isAtLine ? 0.5 * Math.sin(Math.PI * getPulse(node)) : 0;
+      const call = Math.min(1, node.call.value + beat * 0.7);
+      body.root.visible = node.strength.value > 0.01;
+      body.root.scale.setScalar(node.size * Math.max(0.001, node.strength.value) * node.scale.value * (1 + 0.05 * node.call.value));
+      body.root.position.copy(node.place);
+      if (isTall) body.root.position.addScaledVector(camera.getWorldDirection(seen), 14 * (node.scale.value - 1) * node.strength.value);
+      if (body.root.visible) body.update(clock, call, camera.position);
+      placeLabel(node, isAtLine && !isLeaving, body.below);
+      orbit.material.uniforms.strength.value = projects[0].strength.value * (level.project ? 0.4 : 1);
+      orbit.visible = orbit.material.uniforms.strength.value > 0.01 && !isTall;
       for (const one of projects) {
-        const isChosen = one.address === toAddress(level);
-        tell(one.shape, one.strength.value * (isChosen ? 0.8 : 0.62), 0.12);
-        one.shape.material.uniforms.gather.value = one.gather.value;
-        one.shape.material.uniforms.grow.value = one.grow.value;
-        one.shape.material.uniforms.pulse.value = level.project ? 1 : getPulse(one);
-        one.shape.material.uniforms.size.value = one.size * MARK * (isMarked(one) ? 1.6 : 1);
-        one.shape.rotation.y = turn.value + Math.sin(clock * 0.35 + one.place.x) * 0.45;
-        placeLabel(one, level.company === node.id && !level.project);
+        one.call.target = isMarked(one) ? 1 : 0;
+        // It arrives from far away, and grows while it turns into its place.
+        const there = one.gather.value * one.strength.value;
+        one.object.visible = one.isBuilt && there > 0.01;
+        one.object.scale.setScalar(one.size * one.grow.value * Math.max(0.001, there) * (1 + 0.1 * one.call.value + (level.project ? 0 : 0.05 * Math.sin(Math.PI * getPulse(one)))));
+        one.object.rotation.y = turn.value + Math.sin(clock * 0.35 + one.place.x) * 0.45 + (1 - one.gather.value) * 2.4;
+        one.object.position.copy(one.place).setY(one.place.y + 0.06 * Math.sin(clock * 0.6 + one.place.z));
+        placeLabel(one, isHere && !level.project);
       }
     }
-    tell(path, pathStrength * 0.5, 0.55);
-    if (dust) tell(dust, 0.7);
+    riverStrength.target = pathStrength;
+    if (isCalm) riverStrength.jump(pathStrength);
+    else riverStrength.move(passed);
+    if (path) {
+      path.uniforms.time.value = clock;
+      path.uniforms.pixel.value = (height * getRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      path.uniforms.strength.value = riverStrength.value;
+      path.uniforms.hand.value = hand;
+    }
     // Behind the text about a project the sky is calmer.
-    sky?.update(clock, camera, getRatio(), level.project ? 0.75 : 1, pixel);
-    for (const { group, strength } of words) {
-      group.visible = strength.value > 0.01;
-      group.rotation.y = clock * 0.07;
-      for (const word of group.children as Sprite[]) {
-        // Words behind the shape are weaker.
-        const near = word.getWorldPosition(seen).distanceTo(camera.position) - distance.value;
-        word.material.opacity = strength.value * Math.min(1, Math.max(0.12, 0.6 - near * 0.22)) * Math.min(1, Math.max(0, (near + distance.value - 3) / 4));
-      }
-    }
+    sky?.update(clock, camera, getRatio(), level.project ? 0.8 : 1);
     placeHand();
-    // Without motion there is one picture first, and one more when the last things in the sky are painted.
-    if (!isCalm || !isWaiting || sky!.isReady()) renderer.render(scene, camera);
-    isWaiting = !sky!.isReady();
-    if (!isCalm || isWaiting) requestDraw();
+    if (isCalm) sky?.finish();
+    film.start();
+    renderer.clear();
+    renderer.render(stars, camera);
+    renderer.render(planets, camera);
+    renderer.clearDepth();
+    renderer.render(scene, camera);
+    film.show(clock);
+    if (!isCalm) requestDraw();
   }
 
   function requestDraw() {
@@ -684,10 +706,10 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
-      words.forEach(removeWords);
-      for (const { shape, projects } of companies) [shape, ...projects.map((node) => node.shape)].forEach(remove);
-      if (path) remove(path);
-      if (dust) remove(dust);
+      companies.forEach(removeCompany);
+      removePath();
+      paints.dispose();
+      film.dispose();
       sky?.dispose();
       renderer.dispose();
     },

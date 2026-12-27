@@ -23,7 +23,7 @@ export function Options<Value extends string | number>({ question, options, chos
         {options.map(({ value, label }) => (
           <label
             key={value}
-            className="flex min-h-11 cursor-pointer items-center rounded-full border-[1.5px] border-ink px-4 py-1.5 font-medium underline-offset-4 outline-offset-3 outline-ink hover:underline has-checked:bg-ink has-checked:text-ground has-focus-visible:outline-3"
+            className="flex min-h-11 cursor-pointer items-center rounded-full border border-ink/35 px-4 py-1.5 font-medium underline-offset-4 outline-offset-3 outline-ink hover:underline has-checked:bg-ink has-checked:text-ground has-focus-visible:outline-3"
           >
             <input
               type="radio"

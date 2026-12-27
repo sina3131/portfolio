@@ -46,7 +46,7 @@ function Bar({ label, value, share }: { label: string; value: string; share: num
     <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
       <dt>{label}</dt>
       <dd className="font-semibold tabular-nums">{value}</dd>
-      <dd aria-hidden className="col-span-2 h-2 rounded-full border border-ink">
+      <dd aria-hidden className="col-span-2 h-2 rounded-full border border-ink/35">
         <div
           className="h-full rounded-full bg-ink motion-safe:transition-[width] motion-safe:duration-500"
           style={{ width: `${Math.min(1, share) * 100}%` }}
