@@ -91,3 +91,14 @@ test("ask: uses the word search when the Mac sleeps, and does not guess", async 
   await question.press("Enter");
   await expect(page.getByText("I won’t guess")).toBeVisible();
 });
+
+test("testing: a visitor sees every mistake, and what more care costs", async ({ page }) => {
+  await page.goto("/testing");
+  await expect(page.getByText("19 of 26 right").first()).toBeVisible();
+  await page.getByText("See every mistake").click();
+  await expect(page.getByText("Are you open to new opportunities?", { exact: true })).toBeVisible();
+  await page.getByLabel("How careful it is").press("End");
+  await expect(page.getByText("19 of 26 right")).toHaveCount(1);
+  await page.getByText("The ones we practised on").first().click();
+  await expect(page.getByText(/of 36 right/).first()).toBeVisible();
+});

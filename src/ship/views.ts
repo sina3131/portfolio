@@ -129,7 +129,8 @@ const lost: View = { ...alisina, place: "lost", look: { ...alisina.look, at: [0,
 export function getView(pathname: string): View {
   if (pathname === "/ask") return alisina;
   if (pathname === "/mission/report") return report;
-  if (pathname === "/linkedin-assist") return robot;
+  if (pathname === "/linkedin-assist" || pathname === "/testing") return robot;
+  if (pathname === "/built") return { ...report, isOpen: true, cut: -2.9 };
   if (pathname === "/linkedin-assist/underneath") return { ...robot, isOpen: true, cut: -9, look: { at: [0, -0.02, 0], turn: 0.16, tilt: 0.06, far: 4.4 } };
   const [, number, isUnder] = pathname.match(/^\/mission\/([1-6])(\/underneath)?$/) ?? [];
   if (!number) return lost;

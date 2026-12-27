@@ -59,6 +59,13 @@ test("a recruiter finds the career line with one click", async ({ page }) => {
   expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
 });
 
+test("a recruiter finds the facts and every project without the 3D", async ({ page }) => {
+  await page.goto("/short");
+  await expect(page.getByText("economics at Södertörn University")).toBeInViewport();
+  await page.getByRole("link", { name: /^Protecting sensitive documents/ }).click();
+  await expect(page).toHaveURL("/experience/substorm/sensitive-documents");
+});
+
 test("a visitor can book a call where they decide to get in touch", async ({ page }) => {
   for (const address of ["/short", "/experience/substorm/quality-checks", "/mission/report"]) {
     await page.goto(address);
@@ -95,7 +102,7 @@ test("without 3D, the pages about Alisina still say everything", async ({ page }
 });
 
 const experience = ["", "/eggsplain", "/substorm", "/face2face", "/substorm/quality-checks", "/face2face/days"];
-const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath", "/mission/report", "/credits", "/about", "/about/landing", "/about/languages"].concat(
+const addresses = ["/", "/underneath", "/short", "/ask", "/linkedin-assist", "/linkedin-assist/underneath", "/mission/report", "/credits", "/testing", "/built", "/about", "/about/landing", "/about/languages"].concat(
   experience.map((rest) => `/experience${rest}`),
   [1, 2, 3, 4, 5, 6].flatMap((step) => [`/mission/${step}`, `/mission/${step}/underneath`]),
 );

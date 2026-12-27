@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     `/mission/${number}`,
     `/mission/${number}/underneath`,
   ]);
-  const pages = ["/", "/underneath", "/short", "/linkedin-assist", "/linkedin-assist/underneath", "/ask", "/mission/report", "/credits", "/about", ...chapters.map(({ id }) => `/about/${id}`)];
+  const pages = ["/", "/underneath", "/short", "/linkedin-assist", "/linkedin-assist/underneath", "/ask", "/mission/report", "/credits", "/testing", "/built", "/about", ...chapters.map(({ id }) => `/about/${id}`)];
   const work = companies.flatMap(({ id, projects }) => [
     `/experience/${id}`,
     ...projects.map((project) => `/experience/${id}/${project.id}`),

@@ -11,13 +11,15 @@ type Props = {
   multiplies?: boolean;
   /** Only allows whole numbers. */
   whole?: boolean;
+  /** Stands right after the number, such as %. */
+  unit?: string;
   onChange: (value: number) => void;
 };
 
 const notches = 100;
 
 /** Changes one number. Small numbers need finer control, so the slider can also multiply. */
-export function Slider({ label, value, min, max, multiplies, whole, onChange }: Props) {
+export function Slider({ label, value, min, max, multiplies, whole, unit = "", onChange }: Props) {
   const id = useId();
   const range = whole ? { min, max } : { min: 0, max: notches };
   const toPlace = () => {
@@ -32,7 +34,7 @@ export function Slider({ label, value, min, max, multiplies, whole, onChange }: 
     const share = place / notches;
     return multiplies ? min * (max / min) ** share : min + share * (max - min);
   };
-  const shown = whole ? String(value) : value.toFixed(value < 0.1 && multiplies ? 3 : 2);
+  const shown = (whole ? String(value) : value.toFixed(value < 0.1 && multiplies ? 3 : 2)) + unit;
 
   return (
     <div className="grid min-w-0 grid-cols-[1fr_auto] gap-x-3">
