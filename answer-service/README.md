@@ -75,11 +75,12 @@ Never put the key or the tunnel code on GitHub or in a chat.
 
 ## Test the model
 
-`questions.json` has 36 questions where we know the right answer. Run them before you change the
+`src/evaluation/tuning-questions.json` has 36 questions where we know the right answer. Run them before you change the
 model, the instructions or the answers:
 
 ```bash
 uv run try_questions.py qwen3.5:4b
+uv run try_questions.py qwen3.5:4b new   # 26 questions that nothing was changed for
 ```
 
 | | Right | Wrong answer | No answer, but should have |
@@ -88,7 +89,8 @@ uv run try_questions.py qwen3.5:4b
 | qwen3.5:2b | 30 | 4 | 2 |
 | qwen3.5:4b | 35 | 0 | 1 |
 
-Measured on 25 December 2026. It is a small test that we wrote ourselves, so it helps to compare
+Measured on 25 December 2026, before the word search was improved. The page `/testing` shows how
+the word search does now. The models have not met the 26 new questions yet. It is a small test that we wrote ourselves, so it helps to compare
 models, but it is no promise about real visitors.
 
 ## Check the code

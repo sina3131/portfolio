@@ -8,10 +8,11 @@ export function rank(scores: number[]): number[] {
 }
 
 const commonWords = new Set(
-  "a about am an and are as at be before by can did do does for from how i if in is it its me of on or our tell that the their them there they this to we what when where with you your".split(" "),
+  "a about am an and are as at be before by can did do does for from how i if in is it its me of on or our tell that the their them there they this to we what when where who with you your these have need needs vad var vi du kan man på till med ditt".split(" "),
 );
 
-function toWords(text: string): string[] {
+/** The words of a text in small letters, without the ones that every text has. */
+export function toWords(text: string): string[] {
   const words = text.toLowerCase().match(/[a-zåäö0-9]+(?:-[a-z0-9]+)*/g) ?? [];
   return words.filter((word) => !commonWords.has(word));
 }

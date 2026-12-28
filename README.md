@@ -1,6 +1,49 @@
-# Underneath
+# alisinafaramarzi.se
 
-The portfolio of Alisina Faramarzi. Built with Next.js, React and TypeScript.
+The portfolio of Alisina Faramarzi, forward deployed engineer. You fly between the companies I have worked for,
+build a starship by solving a customer's problem, and test the search yourself.
+
+**[Visit the site](https://alisinafaramarzi.se)** · [How it was built](https://alisinafaramarzi.se/built) · [How the search is tested](https://alisinafaramarzi.se/testing)
+
+![The front page](src/app/opengraph-image.png)
+
+## Built with an AI
+
+Claude Code wrote most of the code and the first version of most texts. I decided what to build, what to keep
+and what to throw away, and nothing goes live before I have said yes. The commits show who wrote what.
+
+## How it works
+
+```mermaid
+flowchart LR
+  text["src/content<br>all text"] --> pages["Static pages<br>Next.js"]
+  pages --> visitor["The visitor's browser"]
+  visitor --> world["3D world<br>three.js"]
+  visitor --> demos["Demos and search<br>run in the browser"]
+  visitor -. "only if it is switched on" .-> service["Answer service<br>FastAPI + a small open model"]
+  service -. "no reply" .-> demos
+```
+
+| Decision | Why | What it costs |
+| --- | --- | --- |
+| Every page is ready before the visit | Fast, and free to host | New text needs a new build |
+| The demos run in the browser | No server to pay for or attack | They must be small |
+| The site never needs an AI to be awake | It always works | The search understands words, not meaning |
+| The model may only pick a written answer | It can't invent anything about me | It can't answer something new |
+| A still picture without a graphics card | Everybody gets the content | Two ways to test |
+
+## Test the search
+
+The search on the Ask page gets 62 questions with a known answer, on every change. Nothing was changed to fit
+the 26 new ones.
+
+| | Before | Now |
+| --- | --- | --- |
+| 36 questions we practised on | 20 right, 8 wrong | 31 right, 0 wrong |
+| 26 new questions | 15 right, 9 wrong | 19 right, 1 wrong |
+
+In the rest it said that it doesn't know. The questions are in `src/evaluation`, and
+`tests/logic/evaluation.test.ts` stops a change that makes the search worse.
 
 ## Run it
 

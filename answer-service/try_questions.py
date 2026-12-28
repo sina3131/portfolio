@@ -1,6 +1,7 @@
 """Tries the model on questions where we know the right answer. Run it before you change model.
 
-uv run try_questions.py qwen3.5:4b
+uv run try_questions.py qwen3.5:4b          the questions that were used while building
+uv run try_questions.py qwen3.5:4b new      questions that nothing was changed for
 """
 
 import asyncio
@@ -28,9 +29,9 @@ def read_answers() -> list[WrittenAnswer]:
     return [WrittenAnswer(**item) for item in json.loads(output.stdout)]
 
 
-async def main(model: str) -> None:
+async def main(model: str, name: str = "tuning") -> None:
     answers = read_answers()
-    questions = json.loads((HERE / "questions.json").read_text())
+    questions = json.loads((HERE.parent / "src" / "evaluation" / f"{name}-questions.json").read_text())
     wrong_answers = missed = 0
     seconds = []
     async with httpx.AsyncClient(base_url="http://localhost:11434", timeout=120) as client:
@@ -52,4 +53,4 @@ async def main(model: str) -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1]))
+    asyncio.run(main(*sys.argv[1:3]))

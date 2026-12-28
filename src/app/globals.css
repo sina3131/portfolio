@@ -370,7 +370,13 @@
 
 /* The universe on the short version fades out into the page below it. */
 .space-window {
-  mask-image: linear-gradient(to bottom, black calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 4rem calc(100% - 4rem), transparent);
+}
+
+@media (width >= 64rem) {
+  .space-window {
+    mask-image: linear-gradient(to bottom, black calc(100% - 4rem), transparent);
+  }
 }
 
 /* Text that floats in the space stays readable when a shape or a galaxy passes behind it. */
