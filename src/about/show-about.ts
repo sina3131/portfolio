@@ -9,7 +9,6 @@ import { isSmallScreen } from "@/universe/maps";
 import { createMirror } from "@/universe/mirror";
 import { hasNoGraphicsCard } from "@/universe/power";
 import { createSky, nebula } from "@/universe/sky";
-import { createHead } from "./head";
 import { createHelmet } from "./helmet";
 import { createThing, type Thing, type ThingName } from "./things";
 
@@ -17,8 +16,8 @@ const VIEW = 35;
 /** One metre of the suit, in this world. */
 const METRE = 7.2;
 const LONGEST_FRAME = 0.1;
-/** Alisina looks a little to the side, like in the photo. Then the eyes look at us. */
-const LOOKS_ASIDE = -0.27;
+/** The helmet looks a little to the side, so that the sun shines in the glass. */
+const LOOKS_ASIDE = -0.08;
 const SUN = new Vector3(-0.72, 0.5, 0.52).normalize();
 
 /** Where the five things are, around Alisina. */
@@ -108,21 +107,9 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
   /** The middle of the helmet is the middle of this world. */
   const HEAD = 1.02 + 0.6 + NECK;
   scene.add(person.root);
-  const helmet = createHelmet(paints, SUN, METRE);
-  helmet.root.position.y = NECK;
-  person.joints.head.add(helmet.root);
-  /** The head turns inside the helmet, like a real one. */
-  let head: Group | null = null;
-  createHead(paints)
-    .then((made) => {
-      if (isGone) return;
-      head = made;
-      head.position.y = NECK - 0.006;
-      person.joints.head.add(head);
-      requestDraw();
-    })
-    // Without the photo there is still an astronaut.
-    .catch(() => {});
+  const helmet = createHelmet(paints, SUN);
+  helmet.position.y = NECK;
+  person.joints.head.add(helmet);
 
   // ---- The five things ----
 
@@ -240,13 +227,9 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
     person.root.position.set(0, -HEAD * METRE - 0.12 + 0.045 * Math.sin(clock * 0.41), 0);
     person.root.rotation.set(0.012 * Math.sin(clock * 0.33), 0.05 + 0.03 * Math.sin(clock * 0.27), 0.012 * Math.sin(clock * 0.37));
     person.joints.body.scale.set(1 + 0.004 * breath, 1, 1 + 0.007 * breath);
-    // The head follows the visitor, and the helmet follows the head, but less.
+    // The helmet follows the visitor a little.
     const [nod, look] = [0.02 * Math.sin(clock * 0.53) + lookY.value * 0.1, lookX.value * 0.2 + 0.03 * Math.sin(clock * 0.31)];
-    person.joints.head.rotation.set(nod * 0.3, LOOKS_ASIDE * 0.3 + look * 0.35, 0.012 * Math.sin(clock * 0.47));
-    if (head) {
-      head.rotation.set(nod * 0.7, LOOKS_ASIDE * 0.7 + look * 0.65, 0.02);
-      helmet.follow(head);
-    }
+    person.joints.head.rotation.set(nod * 0.3, LOOKS_ASIDE + look * 0.35, 0.012 * Math.sin(clock * 0.47));
     for (const [side, which] of [[1, "left"], [-1, "right"]] as const) person.joints[`${which}Elbow`].rotation.x = -0.64 + 0.03 * Math.sin(clock * 0.5 + side);
     person.root.visible = !here || distance.value > 3;
 
@@ -299,7 +282,7 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
       const [across, down] = [event.clientX - pressed.x, event.clientY - pressed.y];
       if (Math.hypot(across, down) > 7) pressed.hasMoved = true;
       if (pressed.hasMoved) {
-        // The photo shows more of one cheek than of the other, so that is the side to walk around to.
+        // Not too far around, so that the glass always shows.
         const [least, most, high] = here ? [-1.3, 1.3, 0.8] : [-0.22, 0.95, 0.3];
         dragged = { turn: Math.min(most, Math.max(least, pressed.turn - across * 0.004)), tilt: Math.min(high, Math.max(-high, pressed.tilt + down * 0.003)) };
         aim();
