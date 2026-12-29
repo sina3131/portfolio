@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Color, CustomBlending, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PointLight, ShaderMaterial, TubeGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, Color, CustomBlending, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, OneFactor, OneMinusSrcAlphaFactor, PointLight, ShaderMaterial, TubeGeometry, Vector3 } from "three";
 import type { Paints } from "@/ship/paint";
 import { ball, box, pipe, sharp, turned, type Point } from "@/ship/shapes";
 import { createWorkbench } from "@/ship/workbench";
@@ -14,6 +14,9 @@ const WINDOW = { wide: 0.12, tall: 0.127, down: 0.002 };
 
 const shellSize = (way: Vector3) => (Math.abs(way.x / WIDE) ** SQUARE + Math.abs(way.y / TALL) ** SQUARE + Math.abs(way.z / DEEP) ** SQUARE) ** (-1 / SQUARE);
 const at = (way: Vector3, size: number) => way.clone().multiplyScalar(shellSize(way) * size).add(MIDDLE);
+
+/** The two eyes on the head from `head.ts`, in metres. */
+const EYES = [new Vector3(-0.031, 0.029, 0.066), new Vector3(0.034, 0.029, 0.066)];
 
 /** The edge of the window, as ways out of the middle. "grow" makes it bigger or smaller. */
 function windowEdge(grow = 1, count = 128) {
@@ -137,7 +140,14 @@ export function createHelmet(paints: Paints, sun: Vector3, scale: number) {
     lamp.position.set(x, y, z);
     root.add(lamp);
   }
-  return root;
+  return {
+    root,
+    /** The head turns inside the helmet, and the places where the glass lets light through go with the eyes. */
+    follow(head: Object3D) {
+      head.updateMatrix();
+      glass.uniforms.eyes.value.forEach((eye: Vector3, i: number) => eye.copy(EYES[i]).applyMatrix4(head.matrix).sub(root.position));
+    },
+  };
 }
 
 /** A piece of the shell, a little above it. "edge" has the ways to the points around it. */
@@ -158,16 +168,17 @@ function patch(edge: Vector3[], size: number) {
 }
 
 /**
- * Dark glass, like in sunglasses. About a twentieth of the light comes through where the eyes are, and almost
- * nothing anywhere else, so we see who is in there but no details. Dark glass is a good mirror, and what
+ * Dark glass, like in sunglasses. About a twentieth of the light comes through where the two eyes are, and
+ * nothing anywhere else, so we see that somebody is in there but no face. Dark glass is a good mirror, and what
  * it mirrors is what is really out there: the sun, the blue planet, the Milky Way and the stars.
  */
 function createGlass(sun: Vector3) {
   return new ShaderMaterial({
     vertexShader: /* glsl */ `
-      varying vec3 facing, toUs, own;
+      varying vec3 facing, toUs, own, from;
       void main() {
         own = position;
+        from = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
         vec4 world = modelMatrix * vec4(position, 1.0);
         facing = normalize(mat3(modelMatrix) * normal);
         toUs = cameraPosition - world.xyz;
@@ -175,8 +186,15 @@ function createGlass(sun: Vector3) {
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 sun, planet;
-      varying vec3 facing, toUs, own;
+      uniform vec3 sun, planet, eyes[2];
+      varying vec3 facing, toUs, own, from;
+
+      // How well we see one eye: 1 in its middle. We look through the glass at the eye behind it, from wherever we are.
+      float look(vec3 eye) {
+        vec2 off = mix(from, own, (from.z - eye.z) / (from.z - own.z)).xy - eye.xy;
+        off /= vec2(0.0185, 0.0088);
+        return exp(-pow(dot(off, off), 1.6));
+      }
 
       vec3 sky(vec3 way) {
         float towards = dot(way, sun);
@@ -205,12 +223,12 @@ function createGlass(sun: Vector3) {
         // The coat gives the glass a hint of gold in the middle and blue at the edge.
         vec3 coat = mix(vec3(0.72, 0.95, 1.3), vec3(1.25, 1.0, 0.74), smoothstep(0.25, 0.9, straight));
         vec3 light = sky(reflect(-us, n)) * mirror * coat;
-        float eyes = exp(-pow((own.y - 0.022) / 0.027, 2.0) - pow(abs(own.x) / 0.06, 4.0));
-        float through = mix(0.003, 0.05, eyes) * smoothstep(0.1, 0.75, straight);
+        // Two soft holes, one for each eye, and nothing of the rest of the face.
+        float through = 0.05 * min(1.0, look(eyes[0]) + look(eyes[1])) * smoothstep(0.1, 0.75, straight);
         gl_FragColor = vec4(light + vec3(0.004, 0.007, 0.013), 1.0 - through);
       }
     `,
-    uniforms: { sun: { value: sun }, planet: { value: new Color(0.16, 0.42, 1) } },
+    uniforms: { sun: { value: sun }, planet: { value: new Color(0.16, 0.42, 1) }, eyes: { value: EYES.map((eye) => eye.clone()) } },
     transparent: true,
     depthWrite: false,
     blending: CustomBlending,

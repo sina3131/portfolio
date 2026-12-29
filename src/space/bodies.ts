@@ -1,7 +1,8 @@
 import { AdditiveBlending, BackSide, Color, CustomBlending, CylinderGeometry, DoubleSide, Group, type IUniform, Matrix3, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import type { Paints } from "@/ship/paint";
 import { createGlobe } from "@/universe/globe";
 import { NOISE } from "./paint";
-import { createPeople } from "./people";
+import { createRobots } from "./robots";
 
 /** What a company looks like in the sky. About 1.2 in radius, in the middle of its own space. */
 export type Body = {
@@ -13,7 +14,7 @@ export type Body = {
   update: (time: number, call: number, camera: Vector3) => void;
 };
 export type BodyName = "egg" | "storm" | "faces";
-export type Settings = { sun: { value: Vector3 }; isSmall: boolean; isWeak: boolean; onReady: () => void };
+export type Settings = { sun: { value: Vector3 }; isSmall: boolean; isWeak: boolean; paints: Paints; onReady: () => void };
 
 const placeShader = "varying vec3 spot; void main() { spot = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 
@@ -283,5 +284,5 @@ export function createSmallStar({ size, cool, hot, edge, light, toOther }: StarL
   return { root, face: (camera: Vector3) => glow.lookAt(camera) };
 }
 
-const makers = { egg: createEgg, storm: createStorm, faces: createPeople };
+const makers = { egg: createEgg, storm: createStorm, faces: createRobots };
 export const createBody = (name: BodyName, settings: Settings): Body => makers[name](settings);

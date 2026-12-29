@@ -199,7 +199,7 @@ export const companies: Company[] = [
     about:
       "Face2face Design & Communication. Field sales across Sweden and Norway, with a new target every day. This is where I learned to listen first.",
     body: "faces",
-    shows: "Two people made of the same dust as the stars. One talks, and the other one listens.",
+    shows: "Two robots, face to face. One talks, and the other one listens.",
     projects: [
       {
         id: "sales",

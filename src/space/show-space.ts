@@ -136,7 +136,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   const sun = { value: new Vector3(-0.62, 0.5, 0.6).normalize() };
 
   function createWorld(address: string, name: BodyName, place: Vector3, size: number) {
-    const body = createBody(name, { sun, isSmall: isSmallScreen(), isWeak, onReady: requestDraw });
+    const body = createBody(name, { sun, isSmall: isSmallScreen(), isWeak, paints, onReady: requestDraw });
     body.root.position.copy(place);
     scene.add(body.root);
     return { address, place, body, size, strength: createFollower(0, 0.45), scale: createFollower(1, 0.9), call: createFollower(0, 0.5), beatAt: -9 };
@@ -162,22 +162,20 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     };
   }
 
-  // The lamps and the metal are only needed for the projects.
+  // The lamps and the metal are for the two robots and the projects.
   const paints = createPaints();
   const lamp = new DirectionalLight("#ffeed9", 5.6);
   lamp.position.copy(sun.value).multiplyScalar(30);
   const rim = new DirectionalLight("#6fa4ff", 2.4);
   rim.position.set(20, -6, -16);
   scene.add(lamp, rim);
+  scene.environment = createMirror(renderer, sun.value, new Color(0.12, 0.2, 0.42), isWeak);
+  scene.environmentIntensity = 1.7;
 
   /** Builds one thing that is needed and not there yet. One for each frame, so that nothing ever stops. */
   function buildNext() {
     const next = findHere().company?.projects.toSorted((a, b) => Number(b.address === toAddress(level)) - Number(a.address === toAddress(level))).find(({ isBuilt }) => !isBuilt);
     if (!next) return false;
-    if (!scene.environment) {
-      scene.environment = createMirror(renderer, sun.value, new Color(0.12, 0.2, 0.42), isWeak);
-      scene.environmentIntensity = 1.7;
-    }
     next.object.add(createObject(next.form, paints));
     next.isBuilt = true;
     return true;

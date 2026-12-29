@@ -109,8 +109,8 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
   const HEAD = 1.02 + 0.6 + NECK;
   scene.add(person.root);
   const helmet = createHelmet(paints, SUN, METRE);
-  helmet.position.y = NECK;
-  person.joints.head.add(helmet);
+  helmet.root.position.y = NECK;
+  person.joints.head.add(helmet.root);
   /** The head turns inside the helmet, like a real one. */
   let head: Group | null = null;
   createHead(paints)
@@ -243,7 +243,10 @@ export async function showAbout(canvas: HTMLCanvasElement, { thing: first, findL
     // The head follows the visitor, and the helmet follows the head, but less.
     const [nod, look] = [0.02 * Math.sin(clock * 0.53) + lookY.value * 0.1, lookX.value * 0.2 + 0.03 * Math.sin(clock * 0.31)];
     person.joints.head.rotation.set(nod * 0.3, LOOKS_ASIDE * 0.3 + look * 0.35, 0.012 * Math.sin(clock * 0.47));
-    head?.rotation.set(nod * 0.7, LOOKS_ASIDE * 0.7 + look * 0.65, 0.02);
+    if (head) {
+      head.rotation.set(nod * 0.7, LOOKS_ASIDE * 0.7 + look * 0.65, 0.02);
+      helmet.follow(head);
+    }
     for (const [side, which] of [[1, "left"], [-1, "right"]] as const) person.joints[`${which}Elbow`].rotation.x = -0.64 + 0.03 * Math.sin(clock * 0.5 + side);
     person.root.visible = !here || distance.value > 3;
 

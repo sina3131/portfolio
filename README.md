@@ -80,8 +80,8 @@ hood of an astronaut around it, and `src/about/helmet.ts` makes the helmet. With
 `src/pictures/alisina-at-desk.jpg`, run `python tools/head/make-head.py` to make the face again. The packages
 that it needs are named at the top of the file.
 
-The two people of Face2face are shapes from numbers, in `tools/people/shape.py`. Nobody was the model for them.
-Run `python tools/people/make-people.py` after a change.
+The two robots of Face2face are made in code too: `src/space/robot-head.ts` has the shape of the head, and
+`src/space/robots.ts` puts the plates, the necks and the lights on it.
 
 The maps in `public/space` come from other people. They are named in
 `src/content/credits.ts`, which the page `/credits` shows. Two of them, the stars and the Milky Way,
