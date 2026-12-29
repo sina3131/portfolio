@@ -20,27 +20,21 @@ export function ActionLink({ look = "quiet", href, children }: { look?: Look; hr
   );
 }
 
-/** Saves a file on the visitor's computer. */
-export function ActionDownload({ file, children }: { file: string; children: React.ReactNode }) {
-  return (
-    <a href={file} download className={`${shape} ${looks.quiet}`}>
-      {children}
-    </a>
-  );
-}
-
 type ButtonProps = {
   look?: Look;
   /** "submit" sends the form that the button stands in. */
   type?: "button" | "submit";
   onClick?: () => void;
+  /** For a button that shows and hides something: is it open, and the id of what it opens. */
+  isExpanded?: boolean;
+  controls?: string;
   children: React.ReactNode;
 };
 
 /** Changes something on this page. */
-export function ActionButton({ look = "quiet", type = "button", onClick, children }: ButtonProps) {
+export function ActionButton({ look = "quiet", type = "button", onClick, isExpanded, controls, children }: ButtonProps) {
   return (
-    <button type={type} onClick={onClick} className={`${shape} ${looks[look]}`}>
+    <button type={type} onClick={onClick} aria-expanded={isExpanded} aria-controls={controls} className={`${shape} ${looks[look]}`}>
       {children}
     </button>
   );

@@ -39,7 +39,7 @@ the 26 new ones.
 
 | | Before | Now |
 | --- | --- | --- |
-| 36 questions we practised on | 20 right, 8 wrong | 31 right, 0 wrong |
+| 36 questions we practised on | 20 right, 8 wrong | 32 right, 0 wrong |
 | 26 new questions | 15 right, 9 wrong | 19 right, 1 wrong |
 
 In the rest it said that it doesn't know. The questions are in `src/evaluation`, and
@@ -79,6 +79,9 @@ The face in `public/about` is a photo on the 3D shape that was measured in it. `
 hood of an astronaut around it, and `src/about/helmet.ts` makes the helmet. With a new photo in
 `src/pictures/alisina-at-desk.jpg`, run `python tools/head/make-head.py` to make the face again. The packages
 that it needs are named at the top of the file.
+
+The two people of Face2face are shapes from numbers, in `tools/people/shape.py`. Nobody was the model for them.
+Run `python tools/people/make-people.py` after a change.
 
 The maps in `public/space` come from other people. They are named in
 `src/content/credits.ts`, which the page `/credits` shows. Two of them, the stars and the Milky Way,

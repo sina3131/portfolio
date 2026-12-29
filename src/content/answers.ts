@@ -92,7 +92,7 @@ export const answers: Answer[] = [
   },
   {
     question: "Can I see your CV?",
-    answer: "Yes. It is two pages, as a PDF, at the top of the page about where I have worked.",
+    answer: "Yes. Press My CV on the page about where I have worked. There is a short version and a complete one, as PDFs.",
     alsoAsked: "resume résumé curriculum vitae download pdf career",
     link: { href: "/short", label: "Go to my CV" },
   },

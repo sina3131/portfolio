@@ -1,6 +1,7 @@
-import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, CustomBlending, CylinderGeometry, DoubleSide, Group, type IUniform, Matrix3, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import { AdditiveBlending, BackSide, Color, CustomBlending, CylinderGeometry, DoubleSide, Group, type IUniform, Matrix3, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3 } from "three";
 import { createGlobe } from "@/universe/globe";
 import { NOISE } from "./paint";
+import { createPeople } from "./people";
 
 /** What a company looks like in the sky. About 1.2 in radius, in the middle of its own space. */
 export type Body = {
@@ -12,7 +13,7 @@ export type Body = {
   update: (time: number, call: number, camera: Vector3) => void;
 };
 export type BodyName = "egg" | "storm" | "faces";
-type Settings = { sun: { value: Vector3 }; isSmall: boolean; isWeak: boolean; onReady: () => void };
+export type Settings = { sun: { value: Vector3 }; isSmall: boolean; isWeak: boolean; onReady: () => void };
 
 const placeShader = "varying vec3 spot; void main() { spot = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 
@@ -282,80 +283,5 @@ export function createSmallStar({ size, cool, hot, edge, light, toOther }: StarL
   return { root, face: (camera: Vector3) => glow.lookAt(camera) };
 }
 
-/** Where the two stars stand, and how big they are. The gap between them is where the talking happens. */
-const PAIR = [
-  { x: -0.72, size: 0.43, cool: "#c23a08", hot: "#ffb35c", edge: "#ff7a2a", light: 2.6 },
-  { x: 0.74, size: 0.36, cool: "#2f63d6", hot: "#cfe2ff", edge: "#5f9bff", light: 2.4 },
-];
-
-/**
- * Face2face is a pair of stars so close that they pull each other out of shape, and always show each
- * other the same face. Gas flows from one to the other, and back: one conversation at a time.
- */
-function createFaces({ isSmall }: Settings): Body {
-  const root = new Group();
-  const uniforms = { time: { value: 0 }, call: { value: 0 }, eye: { value: new Vector3() } };
-  const pair = PAIR.map(({ x, ...look }) => {
-    const star = createSmallStar({ ...look, toOther: -Math.sign(x) }, uniforms);
-    star.root.position.x = x;
-    root.add(star.root);
-    return star;
-  });
-
-  // Gas on its way from one star to the other. Half of it goes there, and half of it comes back.
-  const count = isSmall ? 2600 : 5200;
-  const seeds = new Float32Array(count * 4).map(() => Math.random());
-  const gas = new BufferGeometry();
-  gas.setAttribute("position", new BufferAttribute(new Float32Array(count * 3), 3));
-  gas.setAttribute("seed", new BufferAttribute(seeds, 4));
-  const stream = new Points(
-    gas,
-    new ShaderMaterial({
-      vertexShader: /* glsl */ `
-        attribute vec4 seed;
-        uniform float time, call;
-        varying vec3 light;
-        void main() {
-          float side = seed.x < 0.5 ? 1.0 : -1.0;
-          float share = fract(seed.y + time * (0.045 + 0.02 * seed.z) * (1.0 + 0.6 * call));
-          float along = side > 0.0 ? share : 1.0 - share;
-          float bow = sin(along * 3.14159265);
-          float wide = 0.012 + 0.075 * bow * bow;
-          float a = seed.w * 6.2831853 + side * share * 5.0, r = sqrt(seed.z) * wide;
-          vec3 place = vec3(mix(-0.32, 0.41, along), side * bow * 0.17 + cos(a) * r, sin(a) * r + side * 0.06 * bow);
-          vec4 seen = modelViewMatrix * vec4(place, 1.0);
-          gl_Position = projectionMatrix * seen;
-          gl_PointSize = clamp(projectionMatrix[1][1] * 16.0 * (0.6 + seed.w) / -seen.z, 1.2, 7.0);
-          vec3 tint = mix(vec3(1.0, 0.45, 0.14), vec3(0.35, 0.6, 1.0), smoothstep(0.1, 0.9, along));
-          // What is said lately shines most.
-          float word = pow(0.5 + 0.5 * sin(share * 26.0 - time * 1.1 * side), 6.0);
-          light = tint * (0.16 + 0.7 * word) * (0.5 + seed.w) * smoothstep(0.0, 0.08, share) * smoothstep(1.0, 0.92, share) * (1.0 + call);
-        }
-      `,
-      fragmentShader: "varying vec3 light; void main() { vec2 at = gl_PointCoord * 2.0 - 1.0; gl_FragColor = vec4(light * exp(-dot(at, at) * 3.0), 1.0); }",
-      uniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: AdditiveBlending,
-    }),
-  );
-  stream.frustumCulled = false;
-  stream.renderOrder = 3;
-  root.add(stream);
-  root.rotation.set(0.2, 0, 0.16);
-  return {
-    root,
-    isReady: () => true,
-    below: 0.82,
-    update(time, call, camera) {
-      uniforms.time.value = time;
-      uniforms.call.value = call;
-      // They turn around each other, but never so far that one hides the other.
-      root.rotation.y = 0.55 * Math.sin(time * 0.13);
-      for (const star of pair) star.face(camera);
-    },
-  };
-}
-
-const makers = { egg: createEgg, storm: createStorm, faces: createFaces };
+const makers = { egg: createEgg, storm: createStorm, faces: createPeople };
 export const createBody = (name: BodyName, settings: Settings): Body => makers[name](settings);

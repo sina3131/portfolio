@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ActionDownload, ActionLink } from "@/components/action";
+import { ActionLink } from "@/components/action";
 import { ChapterLinks } from "@/components/chapter-links";
+import { CvChoice } from "@/components/cv-choice";
 import { about } from "@/content/about";
 import { booking, linkedIn } from "@/content/contact";
-import { cv } from "@/content/short-version";
 
 export const metadata: Metadata = { title: about.title, description: about.description };
 
@@ -17,7 +17,7 @@ export default function About() {
         <ActionLink href={booking.href} look="strong">
           {booking.label}
         </ActionLink>
-        <ActionDownload file={cv}>{about.toCv}</ActionDownload>
+        <CvChoice />
         <ActionLink href={linkedIn}>{about.toLinkedIn}</ActionLink>
       </div>
     </div>

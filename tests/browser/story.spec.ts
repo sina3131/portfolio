@@ -47,16 +47,23 @@ test("old links to the scenes still work", async ({ page }) => {
   await expect(page).toHaveURL("/mission/3/underneath");
 });
 
-test("a recruiter finds the career line with one click", async ({ page }) => {
+test("a recruiter finds the career line with one click, and chooses a CV", async ({ page, request }) => {
   await page.goto("/");
   await page.getByRole("link", { name: /^My experience/ }).click();
   await expect(page.getByRole("link", { name: /^Eggsplain/ })).toBeVisible();
 
-  const download = page.waitForEvent("download");
-  const cv = page.getByRole("link", { name: "My CV", exact: true });
+  const cv = page.getByRole("button", { name: "My CV" });
   await expect(cv).toBeInViewport();
-  await cv.click();
-  expect((await download).suggestedFilename()).toBe("Alisina-Faramarzi-CV.pdf");
+  for (const [name, file] of [["Short version", "CV"], ["Complete version", "CV-complete"]]) {
+    await cv.click();
+    const link = page.getByRole("link", { name: new RegExp(`^${name}`) });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(link).toHaveAttribute("href", `/Alisina-Faramarzi-${file}.pdf`);
+    expect((await request.get((await link.getAttribute("href"))!)).headers()["content-type"]).toBe("application/pdf");
+    await page.keyboard.press("Escape");
+    await expect(link).toBeHidden();
+    await expect(cv).toBeFocused();
+  }
 });
 
 test("a recruiter finds the facts and every project without the 3D", async ({ page }) => {
