@@ -65,6 +65,8 @@ type Company = Node & { id: string; body: Body; scale: ReturnType<typeof createF
 
 /** A slow device skips pictures, so that everything still moves at the right speed. */
 const LONGEST_FRAME = 0.2;
+/** How long a computer without a graphics card collects news before it draws, in milliseconds. */
+const PATIENCE_WEAK = 300;
 const LOOK_AROUND = 0.0052;
 /** One heart after another beats, so that the shapes look alive. In seconds. */
 const BEAT_TIME = 1.5;
@@ -105,6 +107,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   // The sway has its own clock. It stops while somebody points at a name, so that the name stands still.
   let sway = 0;
   let lastTime = 0;
+  let waiting = 0;
   let frame = 0;
   let isVisible = true;
   let isLeaving = false;
@@ -541,7 +544,12 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
   }
 
   function requestDraw() {
-    if (isVisible) frame ||= requestAnimationFrame(draw);
+    // On the way out of a page, a slow picture would only hold the next page back.
+    if (!isVisible || (isWeak && isLeaving)) return;
+    // Without a graphics card one picture takes a second or more. So it waits until the maps and shapes that arrive
+    // together are there, and the page can answer a click before it starts.
+    if (isWeak) waiting ||= window.setTimeout(() => ((waiting = 0), (frame ||= requestAnimationFrame(draw))), PATIENCE_WEAK);
+    else frame ||= requestAnimationFrame(draw);
   }
 
   // ---- The visitor's hand ----
@@ -679,8 +687,10 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     leaveTo(company: string) {
       lessons.choose = false;
       level = { company };
-      aim();
       isLeaving = true;
+      clearTimeout(waiting);
+      waiting = 0;
+      aim();
     },
     /** Marks a shape while its name has the focus or the mouse, and turns it towards us. */
     pointAt(address: string | null, shouldTurn = false) {
@@ -696,6 +706,7 @@ export function showSpace(canvas: HTMLCanvasElement, settings: Settings) {
     },
     stop() {
       isVisible = false;
+      clearTimeout(waiting);
       cancelAnimationFrame(frame);
       resizing.disconnect();
       watching.disconnect();
