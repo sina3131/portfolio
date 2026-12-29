@@ -3,6 +3,15 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Paints } from "./paint";
 import type { Point } from "./shapes";
 
+/** A mirror turns every corner around, and then we would see the inside of a shape. */
+function turnInsideOut(shape: BufferGeometry) {
+  for (const { array, itemSize } of Object.values(shape.attributes)) {
+    for (let i = 0; i < array.length; i += itemSize * 3) {
+      for (let k = i; k < i + itemSize; k++) [array[k], array[k + itemSize]] = [array[k + itemSize], array[k]];
+    }
+  }
+}
+
 type Place = { at?: Point; turn?: Point; size?: number | Point };
 
 /**
@@ -19,6 +28,7 @@ export function createWorkbench() {
     const loose = shape.index ? shape.toNonIndexed() : shape;
     if (loose !== shape) shape.dispose();
     loose.applyMatrix4(place);
+    if (place.determinant() < 0) turnInsideOut(loose);
     shapes.set(material, [...(shapes.get(material) ?? []), loose]);
   }
 

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionDownload, ActionLink } from "@/components/action";
+import { ActionLink } from "@/components/action";
+import { CvChoice } from "@/components/cv-choice";
 import { Space } from "@/components/space";
 import { booking, gitHub } from "@/content/contact";
 import { credits } from "@/content/credits";
 import { companies } from "@/content/experience";
-import { cv, shortVersion } from "@/content/short-version";
+import { shortVersion } from "@/content/short-version";
 
 export const metadata: Metadata = {
   title: shortVersion.title,
@@ -24,7 +25,7 @@ export default function ShortVersion() {
             </h1>
             {/* Somebody in a hurry gets the CV or a call without scrolling. */}
             <div className="pointer-events-auto flex gap-3">
-              <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
+              <CvChoice isAtEdge />
               <ActionLink href={booking.href} look="strong">
                 {booking.label}
               </ActionLink>

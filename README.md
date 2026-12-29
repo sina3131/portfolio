@@ -39,7 +39,7 @@ the 26 new ones.
 
 | | Before | Now |
 | --- | --- | --- |
-| 36 questions we practised on | 20 right, 8 wrong | 31 right, 0 wrong |
+| 36 questions we practised on | 20 right, 8 wrong | 32 right, 0 wrong |
 | 26 new questions | 15 right, 9 wrong | 19 right, 1 wrong |
 
 In the rest it said that it doesn't know. The questions are in `src/evaluation`, and
@@ -75,10 +75,11 @@ computer can manage. A computer without a graphics card gets a still picture.
 | `src/about` | The pages about me. Their text is in `src/content/about.ts` |
 | `src/ship` | The starship, the crew and the robot. `views.ts` says what each address shows |
 
-The face in `public/about` is a photo on the 3D shape that was measured in it. `src/about/head.ts` puts the
-hood of an astronaut around it, and `src/about/helmet.ts` makes the helmet. With a new photo in
-`src/pictures/alisina-at-desk.jpg`, run `python tools/head/make-head.py` to make the face again. The packages
-that it needs are named at the top of the file.
+The astronaut on the pages about me wears a helmet from `src/about/helmet.ts`. Its glass is a mirror that lets
+nothing through.
+
+The two robots of Face2face are made in code too: `src/space/robot-head.ts` has the shape of the head, and
+`src/space/robots.ts` puts the plates, the necks and the lights on it.
 
 The maps in `public/space` come from other people. They are named in
 `src/content/credits.ts`, which the page `/credits` shows. Two of them, the stars and the Milky Way,

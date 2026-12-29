@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Color, CustomBlending, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, PointLight, ShaderMaterial, TubeGeometry, Vector3 } from "three";
+import { CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial, TubeGeometry, Vector3 } from "three";
 import type { Paints } from "@/ship/paint";
 import { ball, box, pipe, sharp, turned, type Point } from "@/ship/shapes";
 import { createWorkbench } from "@/ship/workbench";
@@ -33,11 +33,8 @@ function frame(grow: number, size: number, radius: number) {
   return new TubeGeometry(new CatmullRomCurve3(points, true), 280, radius, 12, true);
 }
 
-/**
- * The helmet of the suit that people come close to. "scale" is how big one metre is where the helmet
- * goes, because the reach of a lamp does not grow with the things around it.
- */
-export function createHelmet(paints: Paints, sun: Vector3, scale: number) {
+/** The helmet of the suit that people come close to. */
+export function createHelmet(paints: Paints, sun: Vector3) {
   const root = new Group();
   const shell = new MeshPhysicalMaterial({ color: "#eceff4", roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.12 });
   const lining = new MeshStandardMaterial({ color: "#141a24", roughness: 0.95, side: DoubleSide, envMapIntensity: 0.3 });
@@ -128,15 +125,7 @@ export function createHelmet(paints: Paints, sun: Vector3, scale: number) {
   // ---- The glass ----
   const glass = createGlass(sun);
   const pane = new Mesh(loft(windowEdge(0.965), (way) => shellSize(way) * 0.985, { middle: MIDDLE, rings: 36, isWindow: true }), glass);
-  pane.renderOrder = 5;
   root.add(pane);
-
-  // Small lamps in the frame light the face behind the dark glass. They are weak, and warmer than the sky.
-  for (const [x, y, z, power] of [[0.085, 0.1, 0.1, 0.075], [-0.085, 0.1, 0.1, 0.05], [0, -0.085, 0.135, 0.045]]) {
-    const lamp = new PointLight("#ffe6cd", power, 0.42 * scale, 1.6);
-    lamp.position.set(x, y, z);
-    root.add(lamp);
-  }
   return root;
 }
 
@@ -158,16 +147,14 @@ function patch(edge: Vector3[], size: number) {
 }
 
 /**
- * Dark glass, like in sunglasses. About a tenth of the light comes through where the eyes are, and almost
- * nothing anywhere else, so we see who is in there but no details. Dark glass is a good mirror, and what
- * it mirrors is what is really out there: the sun, the blue planet, the Milky Way and the stars.
+ * Dark glass that lets nothing through, so nobody can see who is in there. Dark glass is a good mirror, and
+ * what it mirrors is what is really out there: the sun, the blue planet, the Milky Way and the stars.
  */
 function createGlass(sun: Vector3) {
   return new ShaderMaterial({
     vertexShader: /* glsl */ `
-      varying vec3 facing, toUs, own;
+      varying vec3 facing, toUs;
       void main() {
-        own = position;
         vec4 world = modelMatrix * vec4(position, 1.0);
         facing = normalize(mat3(modelMatrix) * normal);
         toUs = cameraPosition - world.xyz;
@@ -176,7 +163,7 @@ function createGlass(sun: Vector3) {
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 sun, planet;
-      varying vec3 facing, toUs, own;
+      varying vec3 facing, toUs;
 
       vec3 sky(vec3 way) {
         float towards = dot(way, sun);
@@ -205,16 +192,10 @@ function createGlass(sun: Vector3) {
         // The coat gives the glass a hint of gold in the middle and blue at the edge.
         vec3 coat = mix(vec3(0.72, 0.95, 1.3), vec3(1.25, 1.0, 0.74), smoothstep(0.25, 0.9, straight));
         vec3 light = sky(reflect(-us, n)) * mirror * coat;
-        float eyes = exp(-pow((own.y - 0.022) / 0.027, 2.0) - pow(abs(own.x) / 0.06, 4.0));
-        float through = mix(0.004, 0.1, eyes) * smoothstep(0.1, 0.75, straight);
-        gl_FragColor = vec4(light + vec3(0.004, 0.007, 0.013), 1.0 - through);
+        // Two soft holes, one for each eye, and nothing of the rest of the face.
+        gl_FragColor = vec4(light + vec3(0.004, 0.007, 0.013), 1.0);
       }
     `,
     uniforms: { sun: { value: sun }, planet: { value: new Color(0.16, 0.42, 1) } },
-    transparent: true,
-    depthWrite: false,
-    blending: CustomBlending,
-    blendSrc: OneFactor,
-    blendDst: OneMinusSrcAlphaFactor,
   });
 }

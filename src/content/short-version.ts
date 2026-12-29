@@ -21,8 +21,6 @@ export const shortVersion = {
   toStory: "Build a starship with me",
   toAbout: "About me",
   toProject: "See LinkedIn Assist",
-  toCvQuick: "My CV",
-
   /** For somebody with one minute. Only facts from the CV. */
   facts: [
     { name: "Now", text: "Forward deployed engineer at Eggsplain, in Stockholm" },
@@ -43,6 +41,3 @@ export const shortVersion = {
   toBuilt: "How this site was built",
   toCode: "My code on GitHub",
 };
-
-/** Without phone number, private email and names of clients. Keep it that way in a new version. */
-export const cv = "/Alisina-Faramarzi-CV.pdf";

@@ -22,7 +22,6 @@ export const about = {
   chaptersLabel: "About me",
   back: "Back to me",
   next: "Next",
-  toCv: "My CV",
   toLinkedIn: "LinkedIn",
 };
 

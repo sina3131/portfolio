@@ -25,6 +25,7 @@ export function Space({ level, isEmbedded = false }: Props) {
   const handRef = useRef<HTMLDivElement>(null);
   const labels = useRef(new Map<string, HTMLElement>());
   const view = useRef<SpaceView | null>(null);
+  const isOnTheWay = useRef(false);
   const [is3D, setIs3D] = useState(false);
   const [leaving, setLeaving] = useState<{ x: number; y: number } | null>(null);
 
@@ -51,7 +52,8 @@ export function Space({ level, isEmbedded = false }: Props) {
     // The 3D code is big, so it is only loaded where it is needed, and after the page itself.
     import("@/space/show-space")
       .then(({ showSpace }) => {
-        if (isGone) return;
+        // Somebody who has already chosen a company does not have to wait for the universe here.
+        if (isGone || isOnTheWay.current) return;
         view.current = showSpace(canvas, {
           companies,
           level: getLevel(),
@@ -102,7 +104,12 @@ export function Space({ level, isEmbedded = false }: Props) {
                 <Link
                   href={`/experience/${address}`}
                   onClick={(event) => {
-                    if (!canFly() || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                    if (!canFly()) {
+                      isOnTheWay.current = isEmbedded;
+                      if (isEmbedded && !is3D) view.current?.leaveTo(address);
+                      return;
+                    }
                     event.preventDefault();
                     if (!leaving) leaveTo(address);
                   }}

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { ActionDownload, ActionLink } from "@/components/action";
+import { ActionLink } from "@/components/action";
+import { CvChoice } from "@/components/cv-choice";
 import { SkillList } from "@/components/skill-list";
 import { StageLinks } from "@/components/stage-links";
 import { booking, linkedIn } from "@/content/contact";
 import { report } from "@/content/report";
-import { cv, shortVersion } from "@/content/short-version";
 
 export const metadata: Metadata = { title: report.name, description: report.description };
 
@@ -19,7 +19,7 @@ export default function FlightReport() {
         <ActionLink href={booking.href} look="strong">
           {booking.label}
         </ActionLink>
-        <ActionDownload file={cv}>{shortVersion.toCvQuick}</ActionDownload>
+        <CvChoice />
       </div>
       <SkillList />
       <p>{report.mira}</p>
